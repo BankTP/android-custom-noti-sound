@@ -1,4 +1,4 @@
-package com.banktp.chatsound.service
+package th.`in`.banktp.notisound.service
 
 import android.content.Context
 import android.media.AudioAttributes

@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "com.banktp.chatsound"
+    namespace = "th.in.banktp.notisound"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.banktp.chatsound"
+        applicationId = "th.in.banktp.notisound"
         minSdk = 26
         targetSdk = 35
         versionCode = 1

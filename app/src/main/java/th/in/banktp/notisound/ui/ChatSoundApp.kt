@@ -1,4 +1,4 @@
-package com.banktp.chatsound.ui
+package th.`in`.banktp.notisound.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -20,11 +20,11 @@ import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.banktp.chatsound.data.MatchField
-import com.banktp.chatsound.data.MatchMode
-import com.banktp.chatsound.data.Rule
-import com.banktp.chatsound.data.RuleStore
-import com.banktp.chatsound.service.NotificationLog
+import th.`in`.banktp.notisound.data.MatchField
+import th.`in`.banktp.notisound.data.MatchMode
+import th.`in`.banktp.notisound.data.Rule
+import th.`in`.banktp.notisound.data.RuleStore
+import th.`in`.banktp.notisound.service.NotificationLog
 import java.text.DateFormat
 import java.util.Date
 

@@ -1,10 +1,10 @@
-package com.banktp.chatsound
+package th.`in`.banktp.notisound
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import com.banktp.chatsound.ui.ChatSoundApp
+import th.`in`.banktp.notisound.ui.ChatSoundApp
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

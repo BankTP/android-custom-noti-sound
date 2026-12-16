@@ -1,4 +1,4 @@
-package com.banktp.chatsound.ui
+package th.`in`.banktp.notisound.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*

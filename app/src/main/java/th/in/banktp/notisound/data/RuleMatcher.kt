@@ -1,4 +1,4 @@
-package com.banktp.chatsound.data
+package th.`in`.banktp.notisound.data
 
 object RuleMatcher {
 

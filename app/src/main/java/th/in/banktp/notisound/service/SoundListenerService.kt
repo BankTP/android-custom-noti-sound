@@ -1,4 +1,4 @@
-package com.banktp.chatsound.service
+package th.`in`.banktp.notisound.service
 
 import android.app.Notification
 import android.content.pm.PackageManager
@@ -7,9 +7,9 @@ import android.os.Build
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.Log
-import com.banktp.chatsound.data.NotiInfo
-import com.banktp.chatsound.data.RuleMatcher
-import com.banktp.chatsound.data.RuleStore
+import th.`in`.banktp.notisound.data.NotiInfo
+import th.`in`.banktp.notisound.data.RuleMatcher
+import th.`in`.banktp.notisound.data.RuleStore
 
 /**
  * The core of the app. Android binds this service once the user grants notification access

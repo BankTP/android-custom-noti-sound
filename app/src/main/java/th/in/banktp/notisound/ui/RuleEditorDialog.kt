@@ -1,4 +1,4 @@
-package com.banktp.chatsound.ui
+package th.`in`.banktp.notisound.ui
 
 import android.app.Activity
 import android.content.Intent
@@ -16,10 +16,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.banktp.chatsound.data.MatchField
-import com.banktp.chatsound.data.MatchMode
-import com.banktp.chatsound.data.Rule
-import com.banktp.chatsound.service.SoundPlayer
+import th.`in`.banktp.notisound.data.MatchField
+import th.`in`.banktp.notisound.data.MatchMode
+import th.`in`.banktp.notisound.data.Rule
+import th.`in`.banktp.notisound.service.SoundPlayer
 
 @Composable
 fun RuleEditorDialog(

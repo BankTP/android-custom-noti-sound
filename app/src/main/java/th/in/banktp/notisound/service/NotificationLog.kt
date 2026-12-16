@@ -1,6 +1,6 @@
-package com.banktp.chatsound.service
+package th.`in`.banktp.notisound.service
 
-import com.banktp.chatsound.data.NotiInfo
+import th.`in`.banktp.notisound.data.NotiInfo
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 

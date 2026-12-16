@@ -1,4 +1,4 @@
-package com.banktp.chatsound.ui
+package th.`in`.banktp.notisound.ui
 
 import android.annotation.SuppressLint
 import android.content.Context
