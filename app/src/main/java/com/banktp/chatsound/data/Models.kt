@@ -1,0 +1,71 @@
+package com.banktp.chatsound.data
+
+import org.json.JSONObject
+import java.util.UUID
+
+/** Which part of the notification a rule looks at. */
+enum class MatchField(val label: String) {
+    TITLE("Title (chat room / sender)"),
+    TEXT("Message text"),
+    ANY("Title or text"),
+}
+
+/** How the rule's pattern is compared. */
+enum class MatchMode(val label: String) {
+    CONTAINS("Contains"),
+    EXACT("Is exactly"),
+    REGEX("Regex"),
+}
+
+/**
+ * "When [packageName] posts a notification whose [field] [mode] [pattern], play [soundUri]."
+ * Rules are checked top to bottom; the first enabled match wins.
+ */
+data class Rule(
+    val id: String = UUID.randomUUID().toString(),
+    val packageName: String,
+    val appLabel: String,
+    val field: MatchField = MatchField.TITLE,
+    val mode: MatchMode = MatchMode.CONTAINS,
+    val pattern: String,
+    val ignoreCase: Boolean = true,
+    val soundUri: String?,
+    val soundName: String?,
+    val enabled: Boolean = true,
+) {
+    fun toJson(): JSONObject = JSONObject()
+        .put("id", id)
+        .put("packageName", packageName)
+        .put("appLabel", appLabel)
+        .put("field", field.name)
+        .put("mode", mode.name)
+        .put("pattern", pattern)
+        .put("ignoreCase", ignoreCase)
+        .put("soundUri", soundUri)
+        .put("soundName", soundName)
+        .put("enabled", enabled)
+
+    companion object {
+        fun fromJson(o: JSONObject) = Rule(
+            id = o.getString("id"),
+            packageName = o.getString("packageName"),
+            appLabel = o.optString("appLabel", o.getString("packageName")),
+            field = runCatching { MatchField.valueOf(o.getString("field")) }.getOrDefault(MatchField.TITLE),
+            mode = runCatching { MatchMode.valueOf(o.getString("mode")) }.getOrDefault(MatchMode.CONTAINS),
+            pattern = o.getString("pattern"),
+            ignoreCase = o.optBoolean("ignoreCase", true),
+            soundUri = o.optString("soundUri").takeIf { it.isNotEmpty() && it != "null" },
+            soundName = o.optString("soundName").takeIf { it.isNotEmpty() && it != "null" },
+            enabled = o.optBoolean("enabled", true),
+        )
+    }
+}
+
+/** What we pulled out of one notification. */
+data class NotiInfo(
+    val packageName: String,
+    val appLabel: String,
+    val title: String,
+    val text: String,
+    val postTime: Long,
+)
