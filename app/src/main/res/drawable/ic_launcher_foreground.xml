@@ -2,8 +2,9 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <!-- Scaled to 78% around the centre for more breathing room. -->
-    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.78" android:scaleY="0.78">
+    <!-- Scaled to 72% and nudged so the whole glyph, waves included, sits centred well inside the 66dp safe zone (Samsung squircle masks included). -->
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.72" android:scaleY="0.72"
+        android:translateX="-2" android:translateY="-1.4">
         <!-- bubble -->
         <path android:fillColor="#FFFFFFFF"
             android:pathData="M30,36h36a7,7 0,0 1,7 7v18a7,7 0,0 1,-7 7H48l-10,8v-8h-8a7,7 0,0 1,-7 -7V43a7,7 0,0 1,7 -7z" />
