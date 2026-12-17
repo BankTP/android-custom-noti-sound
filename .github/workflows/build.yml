@@ -24,19 +24,19 @@ jobs:
       - name: Build debug APK
         run: |
           ./gradlew assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk KnowThatNoti.apk
+          cp app/build/outputs/apk/debug/app-debug.apk OhNoti.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: KnowThatNoti-debug-apk
-          path: KnowThatNoti.apk
+          name: OhNoti-debug-apk
+          path: OhNoti.apk
       # Every build on main becomes a release, so the newest APK is always at
-      # https://github.com/<owner>/<repo>/releases/latest/download/KnowThatNoti.apk
+      # https://github.com/<owner>/<repo>/releases/latest/download/OhNoti.apk
       - name: Publish release
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: KnowThatNoti build ${{ github.run_number }}
-          body: Debug build of ${{ github.sha }}. Install KnowThatNoti.apk on your phone.
-          files: KnowThatNoti.apk
+          name: Oh!Noti build ${{ github.run_number }}
+          body: Debug build of ${{ github.sha }}. Install OhNoti.apk on your phone.
+          files: OhNoti.apk
           make_latest: true

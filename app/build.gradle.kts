@@ -5,18 +5,18 @@ plugins {
 }
 
 android {
-    namespace = "th.in.banktp.notisound"
+    namespace = "th.in.banktp.ohnoti"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "th.in.banktp.notisound"
+        applicationId = "th.in.banktp.ohnoti"
         minSdk = 26
         targetSdk = 35
         // CI sets GITHUB_RUN_NUMBER, so every published build has a higher versionCode
         // and installs as an update over the previous one.
         val runNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
         versionCode = 100 + (runNumber ?: 0)
-        versionName = "0.7." + (runNumber ?: 0)
+        versionName = "0.8." + (runNumber ?: 0)
     }
 
     // Fixed debug key kept in the repo. Without it, every CI machine makes a new random

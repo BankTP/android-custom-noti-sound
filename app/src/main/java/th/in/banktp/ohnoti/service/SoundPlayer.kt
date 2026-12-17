@@ -1,4 +1,4 @@
-package th.`in`.banktp.notisound.service
+package th.`in`.banktp.ohnoti.service
 
 import android.content.Context
 import android.media.AudioAttributes
@@ -9,7 +9,7 @@ import android.util.Log
 
 /** Plays one sound at a time on the notification audio stream. */
 object SoundPlayer {
-    private const val TAG = "KnowThatNoti"
+    private const val TAG = "Oh!Noti"
     private var player: MediaPlayer? = null
 
     @Synchronized

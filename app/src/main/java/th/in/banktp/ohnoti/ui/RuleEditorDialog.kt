@@ -1,4 +1,4 @@
-package th.`in`.banktp.notisound.ui
+package th.`in`.banktp.ohnoti.ui
 
 import android.app.Activity
 import android.content.Intent
@@ -16,11 +16,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import th.`in`.banktp.notisound.data.ANY_APP
-import th.`in`.banktp.notisound.data.MatchField
-import th.`in`.banktp.notisound.data.MatchMode
-import th.`in`.banktp.notisound.data.Rule
-import th.`in`.banktp.notisound.service.SoundPlayer
+import th.`in`.banktp.ohnoti.data.ANY_APP
+import th.`in`.banktp.ohnoti.data.MatchField
+import th.`in`.banktp.ohnoti.data.MatchMode
+import th.`in`.banktp.ohnoti.data.Rule
+import th.`in`.banktp.ohnoti.service.SoundPlayer
 
 @Composable
 fun RuleEditorDialog(

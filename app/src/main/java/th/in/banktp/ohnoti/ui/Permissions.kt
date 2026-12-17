@@ -1,4 +1,4 @@
-package th.`in`.banktp.notisound.ui
+package th.`in`.banktp.ohnoti.ui
 
 import android.content.Context
 import android.os.Build
@@ -24,12 +24,12 @@ import androidx.compose.ui.unit.dp
 enum class Perm(val banner: String, val title: String, val why: String) {
     NOTIFICATION_ACCESS(
         banner = "Notification access needed",
-        title = "Let KnowThatNoti read notifications",
+        title = "Let Oh!Noti read notifications",
         why = "Needed so the app can see new notifications and play your sounds.",
     ),
     BATTERY(
         banner = "Background running not allowed",
-        title = "Let KnowThatNoti run in the background",
+        title = "Let Oh!Noti run in the background",
         why = "Some phones stop background apps to save battery, and then sounds are missed.",
     );
 
@@ -37,7 +37,7 @@ enum class Perm(val banner: String, val title: String, val why: String) {
         NOTIFICATION_ACCESS -> listOf(
             "Tap Open settings.",
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) "Turn on \"Allow notification access\"."
-            else "Find KnowThatNoti in the list and turn it on.",
+            else "Find Oh!Noti in the list and turn it on.",
             "Tap Allow on the warning, then come back here.",
         )
         BATTERY -> listOf(

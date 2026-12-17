@@ -1,4 +1,4 @@
-package th.`in`.banktp.notisound.data
+package th.`in`.banktp.ohnoti.data
 
 /** Why a sound plays: a specific rule, or the app's default sound. */
 data class SoundMatch(val rule: Rule?, val soundUri: String, val soundName: String?) {

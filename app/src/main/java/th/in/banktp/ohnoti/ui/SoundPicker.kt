@@ -1,4 +1,4 @@
-package th.`in`.banktp.notisound.ui
+package th.`in`.banktp.ohnoti.ui
 
 import android.app.Activity
 import android.content.Intent
@@ -12,7 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import th.`in`.banktp.notisound.service.SoundPlayer
+import th.`in`.banktp.ohnoti.service.SoundPlayer
 
 /**
  * "Phone sounds" / "Audio file" buttons plus a test button.

@@ -1,4 +1,4 @@
-package th.`in`.banktp.notisound.ui
+package th.`in`.banktp.ohnoti.ui
 
 import android.annotation.SuppressLint
 import android.content.Context
@@ -12,8 +12,8 @@ import android.os.PowerManager
 import android.provider.OpenableColumns
 import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
-import th.`in`.banktp.notisound.data.ANY_APP
-import th.`in`.banktp.notisound.service.SoundListenerService
+import th.`in`.banktp.ohnoti.data.ANY_APP
+import th.`in`.banktp.ohnoti.service.SoundListenerService
 
 data class AppEntry(val packageName: String, val label: String, val icon: Drawable?)
 

@@ -1,4 +1,4 @@
-package th.`in`.banktp.notisound.ui
+package th.`in`.banktp.ohnoti.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -10,7 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
-import th.`in`.banktp.notisound.data.ANY_APP
+import th.`in`.banktp.ohnoti.data.ANY_APP
 import kotlinx.coroutines.withContext
 
 @Composable

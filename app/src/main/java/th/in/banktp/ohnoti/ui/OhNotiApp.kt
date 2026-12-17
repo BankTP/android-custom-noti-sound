@@ -1,4 +1,4 @@
-package th.`in`.banktp.notisound.ui
+package th.`in`.banktp.ohnoti.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -26,13 +26,13 @@ import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import th.`in`.banktp.notisound.data.ANY_APP
-import th.`in`.banktp.notisound.data.AppSettings
-import th.`in`.banktp.notisound.data.MatchField
-import th.`in`.banktp.notisound.data.MatchMode
-import th.`in`.banktp.notisound.data.Rule
-import th.`in`.banktp.notisound.data.RuleStore
-import th.`in`.banktp.notisound.service.NotificationLog
+import th.`in`.banktp.ohnoti.data.ANY_APP
+import th.`in`.banktp.ohnoti.data.AppSettings
+import th.`in`.banktp.ohnoti.data.MatchField
+import th.`in`.banktp.ohnoti.data.MatchMode
+import th.`in`.banktp.ohnoti.data.Rule
+import th.`in`.banktp.ohnoti.data.RuleStore
+import th.`in`.banktp.ohnoti.service.NotificationLog
 import java.text.DateFormat
 import java.util.Date
 
@@ -43,7 +43,7 @@ private enum class Tab(val label: String, val icon: ImageVector) {
 }
 
 @Composable
-fun KnowThatNotiApp() {
+fun OhNotiApp() {
     val scheme = if (androidx.compose.foundation.isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()
     MaterialTheme(colorScheme = scheme) { MainScreen() }
 }
@@ -72,7 +72,7 @@ private fun MainScreen() {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (tab == Tab.RULES) "KnowThatNoti" else tab.label) },
+                title = { Text(if (tab == Tab.RULES) "Oh!Noti" else tab.label) },
                 actions = {
                     if (tab == Tab.RULES) {
                         // Global on/off for all custom sounds.
@@ -443,7 +443,7 @@ private fun SettingsTab(store: RuleStore, hasAccess: Boolean, batteryOk: Boolean
     LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
         item { SettingsHeader("General") }
         item {
-            SwitchRow("Play custom sounds", "Turn off to pause KnowThatNoti without deleting rules.", enabled, store::setEnabled)
+            SwitchRow("Play custom sounds", "Turn off to pause Oh!Noti without deleting rules.", enabled, store::setEnabled)
         }
         item {
             SwitchRow(
@@ -504,7 +504,7 @@ private fun SettingsTab(store: RuleStore, hasAccess: Boolean, batteryOk: Boolean
                 runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull()
             }
             ListItem(
-                headlineContent = { Text("KnowThatNoti ${version ?: ""}") },
+                headlineContent = { Text("Oh!Noti ${version ?: ""}") },
                 supportingContent = { Text(context.packageName) },
             )
         }

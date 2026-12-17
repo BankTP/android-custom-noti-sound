@@ -1,4 +1,4 @@
-# KnowThatNoti
+# Oh!Noti
 
 "Oh, I know that noti." Android app that plays your own sound for notifications from chosen
 apps, based on what the notification says: a specific chat room, a calendar reminder, a
@@ -19,13 +19,13 @@ don't let you set a different sound per chat room.
 
 ## Using it
 
-1. Open KnowThatNoti and tap **Grant access**, then turn KnowThatNoti on in the notification access list.
+1. Open Oh!Noti and tap **Grant access**, then turn Oh!Noti on in the notification access list.
 2. Allow it to ignore battery optimization so the phone doesn't kill it.
 3. **Watch an app** (for example LINE), then get a message in it. It appears under
    **Recent notifications**. Tap it to make a rule for that chat, then pick a sound from the
    phone's sounds or any audio file.
 4. To hear only your sound, tap **Mute its sound** next to the app and set its notifications
-   (or just that chat's channel) to silent. Silent notifications still reach KnowThatNoti.
+   (or just that chat's channel) to silent. Silent notifications still reach Oh!Noti.
 
 ## Build
 

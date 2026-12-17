@@ -1,4 +1,4 @@
-package th.`in`.banktp.notisound.service
+package th.`in`.banktp.ohnoti.service
 
 import android.app.Notification
 import android.content.pm.PackageManager
@@ -7,10 +7,10 @@ import android.os.Build
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.Log
-import th.`in`.banktp.notisound.data.ANY_APP
-import th.`in`.banktp.notisound.data.NotiInfo
-import th.`in`.banktp.notisound.data.RuleMatcher
-import th.`in`.banktp.notisound.data.RuleStore
+import th.`in`.banktp.ohnoti.data.ANY_APP
+import th.`in`.banktp.ohnoti.data.NotiInfo
+import th.`in`.banktp.ohnoti.data.RuleMatcher
+import th.`in`.banktp.ohnoti.data.RuleStore
 
 /**
  * The core of the app. Android binds this service once the user grants notification access
@@ -118,5 +118,5 @@ class SoundListenerService : NotificationListenerService() {
         } catch (e: PackageManager.NameNotFoundException) { pkg }
     }
 
-    companion object { private const val TAG = "KnowThatNoti" }
+    companion object { private const val TAG = "Oh!Noti" }
 }
