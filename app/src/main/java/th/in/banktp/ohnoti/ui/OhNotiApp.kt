@@ -13,6 +13,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.res.painterResource
@@ -54,7 +56,14 @@ private enum class Tab(val label: String, val icon: ImageVector) {
 
 @Composable
 fun OhNotiApp() {
-    val scheme = if (androidx.compose.foundation.isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()
+    val context = LocalContext.current
+    val mode by remember { RuleStore.get(context) }.themeMode.collectAsStateWithLifecycle()
+    val dark = when (mode) {
+        "light" -> false
+        "dark" -> true
+        else -> androidx.compose.foundation.isSystemInDarkTheme()
+    }
+    val scheme = if (dark) darkColorScheme() else lightColorScheme()
     MaterialTheme(colorScheme = scheme) { MainScreen() }
 }
 
@@ -331,18 +340,24 @@ private fun AppGroupCard(
                 Switch(checked = settings.enabled, onCheckedChange = onToggleApp)
             }
 
-            if (expanded) Column(Modifier.alpha(if (settings.enabled) 1f else 0.45f)) {
+            if (expanded) Column(
+                Modifier.alpha(if (settings.enabled) 1f else 0.45f).padding(start = 10.dp, end = 10.dp, top = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                // Each rule is its own white tile with an outline, so it stands apart from the card and from its neighbours.
                 ReorderableColumn(
                     list = rules,
                     onSettle = { from, to -> onReorder(from, to) },
                     onMove = { view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK) },
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) { _, rule, isDragging ->
                     key(rule.id) {
                         ReorderableItem {
                             Surface(
-                                tonalElevation = if (isDragging) 6.dp else 0.dp,
-                                shadowElevation = if (isDragging) 4.dp else 0.dp,
-                                color = if (isDragging) MaterialTheme.colorScheme.surface else androidx.compose.ui.graphics.Color.Transparent,
+                                shape = RoundedCornerShape(14.dp),
+                                color = MaterialTheme.colorScheme.surface,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                shadowElevation = if (isDragging) 8.dp else 1.dp,
                             ) {
                                 RuleRow(
                                     rule,
@@ -358,21 +373,34 @@ private fun AppGroupCard(
                     }
                 }
                 if (!isAny) {
-                    ListItem(
-                        modifier = Modifier.clickable(onClick = onDefaultSound),
-                        colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
-                        headlineContent = {
-                            Text(
-                                if (settings.defaultSoundUri == null) "Everything else: stay quiet"
-                                else "Everything else: ♪ ${settings.defaultSoundName ?: "sound"}",
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                        },
-                        supportingContent = { Text("Default sound when no rule matches. Tap to change.") },
-                    )
+                    // Looks like a button: tinted, outlined, with a chevron.
+                    Surface(
+                        onClick = onDefaultSound,
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.5f)),
+                    ) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    "Everything else",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                )
+                                Text(
+                                    if (settings.defaultSoundUri == null) "Stay quiet" else "♪ ${settings.defaultSoundName ?: "sound"}",
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Text("Change", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                            Icon(Icons.Default.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.primary)
+                        }
+                    }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = onAddRule, modifier = Modifier.padding(start = 4.dp)) {
+                    TextButton(onClick = onAddRule) {
                         Icon(Icons.Default.Add, null); Spacer(Modifier.width(6.dp)); Text("Add rule")
                     }
                     Spacer(Modifier.weight(1f))
@@ -472,7 +500,7 @@ private fun NotificationsTab(
 
 private val COOLDOWNS = listOf(0 to "Off", 5 to "5 s", 15 to "15 s", 30 to "30 s", 60 to "1 min")
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 private fun SettingsTab(store: RuleStore, hasAccess: Boolean, batteryOk: Boolean, onGuide: (Perm) -> Unit) {
     val context = LocalContext.current
@@ -525,6 +553,25 @@ private fun SettingsTab(store: RuleStore, hasAccess: Boolean, batteryOk: Boolean
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     COOLDOWNS.forEach { (sec, label) ->
                         FilterChip(selected = cooldown == sec, onClick = { store.setCooldownSec(sec) }, label = { Text(label) })
+                    }
+                }
+            }
+        }
+
+        item { SettingsHeader("Appearance") }
+        item {
+            val themeMode by store.themeMode.collectAsStateWithLifecycle()
+            val options = listOf("system" to "System", "light" to "Light", "dark" to "Dark")
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                Text("Theme", style = MaterialTheme.typography.bodyLarge)
+                Spacer(Modifier.height(8.dp))
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    options.forEachIndexed { i, (value, label) ->
+                        SegmentedButton(
+                            selected = themeMode == value,
+                            onClick = { store.setThemeMode(value) },
+                            shape = SegmentedButtonDefaults.itemShape(i, options.size),
+                        ) { Text(label) }
                     }
                 }
             }

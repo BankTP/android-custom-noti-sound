@@ -25,6 +25,12 @@ class RuleStore private constructor(context: Context) {
     /** Apps the user added to the Rules tab. Separate from [watchedApps] (the Watch tab). */
     val ruleApps: StateFlow<Set<String>> = _ruleApps
 
+    private val _themeMode = MutableStateFlow(prefs.getString(KEY_THEME, "system") ?: "system")
+    /** "system", "light" or "dark". */
+    val themeMode: StateFlow<String> = _themeMode
+
+    fun setThemeMode(mode: String) { _themeMode.value = mode; prefs.edit().putString(KEY_THEME, mode).apply() }
+
     private val _showStatus = MutableStateFlow(prefs.getBoolean(KEY_SHOW_STATUS, false))
     /** Show an ongoing "Oh!Noti is running" notification. */
     val showStatusNotification: StateFlow<Boolean> = _showStatus
@@ -158,6 +164,7 @@ class RuleStore private constructor(context: Context) {
         private const val KEY_ENABLED = "enabled"
         private const val KEY_APP_SETTINGS = "app_settings"
         private const val KEY_RULE_APPS = "rule_apps"
+        private const val KEY_THEME = "theme_mode"
         private const val KEY_SHOW_STATUS = "show_status_notification"
         private const val KEY_RESPECT_SILENT = "respect_silent"
         private const val KEY_RESPECT_DND = "respect_dnd"
