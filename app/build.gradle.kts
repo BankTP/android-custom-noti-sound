@@ -12,8 +12,23 @@ android {
         applicationId = "th.in.banktp.notisound"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "0.7.0"
+        // CI sets GITHUB_RUN_NUMBER, so every published build has a higher versionCode
+        // and installs as an update over the previous one.
+        val runNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
+        versionCode = 100 + (runNumber ?: 0)
+        versionName = "0.7." + (runNumber ?: 0)
+    }
+
+    // Fixed debug key kept in the repo. Without it, every CI machine makes a new random
+    // debug key, and Android refuses to update an app signed with a different key.
+    // This is only a debug key, not for Play Store releases.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = rootProject.file("keystore/debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
     }
 
     buildTypes {
