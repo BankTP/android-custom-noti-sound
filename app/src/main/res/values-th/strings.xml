@@ -230,4 +230,5 @@
     <string name="no_access">ไม่มีสิทธิ์</string>
     <plurals name="rules_count"><item quantity="other">%d กฎ</item></plurals>
     <plurals name="listening_rules_on"><item quantity="other">กำลังฟัง · เปิด %d กฎ</item></plurals>
+    <string name="test_build">รุ่นทดสอบ</string>
 </resources>

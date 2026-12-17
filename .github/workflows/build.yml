@@ -20,15 +20,18 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
       - name: Unit tests
-        run: ./gradlew testDebugUnitTest
-      - name: Build debug APK
+        run: ./gradlew testProdDebugUnitTest
+      - name: Build debug APKs (production and test)
         run: |
-          ./gradlew assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk OhNoti.apk
+          ./gradlew assembleProdDebug assembleTestingDebug
+          cp app/build/outputs/apk/prod/debug/app-prod-debug.apk OhNoti.apk
+          cp app/build/outputs/apk/testing/debug/app-testing-debug.apk OhNoti-test.apk
       - uses: actions/upload-artifact@v4
         with:
           name: OhNoti-debug-apk
-          path: OhNoti.apk
+          path: |
+            OhNoti.apk
+            OhNoti-test.apk
       # Every build on main becomes a release, so the newest APK is always at
       # https://github.com/<owner>/<repo>/releases/latest/download/OhNoti.apk
       - name: Publish release
@@ -37,6 +40,8 @@ jobs:
         with:
           tag_name: build-${{ github.run_number }}
           name: Oh!Noti build ${{ github.run_number }}
-          body: Debug build of ${{ github.sha }}. Install OhNoti.apk on your phone.
-          files: OhNoti.apk
+          body: Debug build of ${{ github.sha }}. OhNoti.apk is the real app; OhNoti-test.apk installs next to it as Oh!Noti Test.
+          files: |
+            OhNoti.apk
+            OhNoti-test.apk
           make_latest: true

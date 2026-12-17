@@ -231,4 +231,5 @@
     <string name="no_access">No access</string>
     <plurals name="rules_count"><item quantity="one">%d rule</item><item quantity="other">%d rules</item></plurals>
     <plurals name="listening_rules_on"><item quantity="one">Listening · %d rule on</item><item quantity="other">Listening · %d rules on</item></plurals>
+    <string name="test_build">Test build</string>
 </resources>

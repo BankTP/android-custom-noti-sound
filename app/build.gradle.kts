@@ -31,6 +31,22 @@ android {
         }
     }
 
+    // "prod" is the real app. "testing" installs next to it as th.in.banktp.ohnoti.test,
+    // with a slate TEST icon and a TEST badge in the title bar.
+    flavorDimensions += "env"
+    productFlavors {
+        create("prod") {
+            dimension = "env"
+            buildConfigField("boolean", "IS_TEST", "false")
+        }
+        create("testing") {
+            dimension = "env"
+            applicationIdSuffix = ".test"
+            versionNameSuffix = "-test"
+            buildConfigField("boolean", "IS_TEST", "true")
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false

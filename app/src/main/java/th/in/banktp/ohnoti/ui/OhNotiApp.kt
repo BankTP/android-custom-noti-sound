@@ -46,6 +46,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -123,6 +124,15 @@ private fun MainScreen() {
                         Icon(painterResource(R.drawable.ic_title_bubble), null, tint = Color.Unspecified)
                         Spacer(Modifier.width(12.dp))
                         Text(if (tab == Tab.RULES) "Oh!Noti" else stringResource(tab.label), fontWeight = FontWeight.SemiBold)
+                        if (BuildConfig.IS_TEST) {
+                            // Test build: amber badge so it can't be mistaken for the real app.
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                "TEST",
+                                color = Color(0xFF3A2600), fontSize = 11.sp, fontWeight = FontWeight.Black,
+                                modifier = Modifier.background(Color(0xFFFFB300), RoundedCornerShape(6.dp)).padding(horizontal = 7.dp, vertical = 2.dp),
+                            )
+                        }
                     }
                 },
                 actions = {
@@ -849,7 +859,7 @@ private fun SettingsTab(store: RuleStore, hasAccess: Boolean, batteryOk: Boolean
                 runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull()
             }
             ListItem(
-                headlineContent = { Text("Oh!Noti ${version ?: ""}") },
+                headlineContent = { Text("Oh!Noti ${version ?: ""}" + if (BuildConfig.IS_TEST) " · " + stringResource(R.string.test_build) else "") },
                 supportingContent = { Text(context.packageName) },
             )
         }
