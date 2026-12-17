@@ -51,6 +51,8 @@ fun RuleEditorDialog(
     onDismiss: () -> Unit,
     onSave: (Rule) -> Unit,
     onDelete: () -> Unit,
+    isPro: Boolean = true,
+    onUpgrade: () -> Unit = {},
 ) {
     val context = LocalContext.current
     var rule by remember { mutableStateOf(initial) }
@@ -232,10 +234,13 @@ fun RuleEditorDialog(
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         OutlinedButton(onClick = pickers.pickPhoneSound, modifier = Modifier.weight(1f).height(56.dp)) { Text("🔔  Phone sounds") }
-                        OutlinedButton(onClick = pickers.pickAudioFile, modifier = Modifier.weight(1f).height(56.dp)) { Text("📁  My audio files") }
+                        OutlinedButton(onClick = if (isPro) pickers.pickAudioFile else onUpgrade, modifier = Modifier.weight(1f).height(56.dp)) {
+                            Text("📁  My audio files")
+                            if (!isPro) { Spacer(Modifier.width(6.dp)); ProBadge() }
+                        }
                     }
 
-                    PlayWhenSilentSwitch(rule.playWhenSilent) { rule = rule.copy(playWhenSilent = it) }
+                    PlayWhenSilentSwitch(rule.playWhenSilent, locked = !isPro, onUpgrade = onUpgrade) { rule = rule.copy(playWhenSilent = it) }
 
                     HorizontalDivider(Modifier.padding(top = 4.dp))
                     Row(

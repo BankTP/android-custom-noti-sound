@@ -59,13 +59,16 @@ fun rememberSoundPickers(currentUri: String?, onPicked: (uri: String, name: Stri
 
 /** "Phone sounds" / "Audio file" buttons plus a test button. */
 @Composable
-fun SoundPickerButtons(currentUri: String?, onPicked: (uri: String, name: String) -> Unit) {
+fun SoundPickerButtons(currentUri: String?, locked: Boolean = false, onUpgrade: () -> Unit = {}, onPicked: (uri: String, name: String) -> Unit) {
     val context = LocalContext.current
     val pickers = rememberSoundPickers(currentUri, onPicked)
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = pickers.pickPhoneSound) { Text("Phone sounds") }
-            OutlinedButton(onClick = pickers.pickAudioFile) { Text("Audio file") }
+            OutlinedButton(onClick = if (locked) onUpgrade else pickers.pickAudioFile) {
+                Text("Audio file")
+                if (locked) { Spacer(Modifier.width(6.dp)); ProBadge() }
+            }
         }
         if (currentUri != null) {
             TextButton(onClick = { SoundPlayer.play(context, Uri.parse(currentUri)) }) { Text("▶ Test sound") }
@@ -81,6 +84,8 @@ fun DefaultSoundDialog(
     currentName: String?,
     onDismiss: () -> Unit,
     currentPlayWhenSilent: Boolean,
+    isPro: Boolean = true,
+    onUpgrade: () -> Unit = {},
     onSave: (uri: String?, name: String?, playWhenSilent: Boolean) -> Unit,
 ) {
     var uri by remember { mutableStateOf(currentUri) }
@@ -93,9 +98,9 @@ fun DefaultSoundDialog(
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Plays for any $appLabel notification that none of its rules match.")
                 Text(if (uri == null) "Stay quiet (the app's own sound only)" else "♪ ${name ?: "Sound"}", style = MaterialTheme.typography.titleSmall)
-                SoundPickerButtons(uri) { u, n -> uri = u; name = n }
+                SoundPickerButtons(uri, locked = !isPro, onUpgrade = onUpgrade) { u, n -> uri = u; name = n }
                 if (uri != null) {
-                    PlayWhenSilentSwitch(always) { always = it }
+                    PlayWhenSilentSwitch(always, locked = !isPro, onUpgrade = onUpgrade) { always = it }
                     TextButton(onClick = { uri = null; name = null }, modifier = Modifier.padding(0.dp)) { Text("Stay quiet instead") }
                 }
             }
@@ -107,19 +112,24 @@ fun DefaultSoundDialog(
 
 /** "Play even on silent" switch, used by rules and by the Everything else sound. */
 @Composable
-fun PlayWhenSilentSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
+fun PlayWhenSilentSwitch(checked: Boolean, locked: Boolean = false, onUpgrade: () -> Unit = {}, onChange: (Boolean) -> Unit) {
+    // When locked, a switch that is already on can still be turned off; turning it on asks for Pro.
+    val toggle: (Boolean) -> Unit = { v -> if (locked && v) onUpgrade() else onChange(v) }
     Row(
-        Modifier.fillMaxWidth().clickable { onChange(!checked) },
+        Modifier.fillMaxWidth().clickable { toggle(!checked) },
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text("Play even on silent", style = MaterialTheme.typography.bodyLarge)
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text("Play even on silent", style = MaterialTheme.typography.bodyLarge)
+                if (locked) { Spacer(Modifier.width(8.dp)); ProBadge() }
+            }
             Text(
                 "Rings on silent, vibrate and Do Not Disturb, at alarm volume",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Switch(checked = checked, onCheckedChange = onChange)
+        Switch(checked = checked, onCheckedChange = toggle)
     }
 }

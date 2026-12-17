@@ -28,6 +28,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import android.Manifest
 import android.os.Build
 import th.`in`.banktp.ohnoti.R
+import th.`in`.banktp.ohnoti.BuildConfig
+import th.`in`.banktp.ohnoti.pro.FreeLimits
+import th.`in`.banktp.ohnoti.pro.Pro
+import androidx.compose.material.icons.filled.Lock
 import th.`in`.banktp.ohnoti.service.StatusNotification
 import androidx.compose.ui.platform.LocalView
 import android.view.HapticFeedbackConstants
@@ -91,6 +95,13 @@ private fun MainScreen() {
     var guide by remember { mutableStateOf<Perm?>(null) }
     var addingApp by remember { mutableStateOf(false) }
     var focusApp by remember { mutableStateOf<String?>(null) }
+    var showPro by remember { mutableStateOf(false) }
+    val isPro by remember { Pro.get(context) }.isPro.collectAsStateWithLifecycle()
+    val ruleApps by store.ruleApps.collectAsStateWithLifecycle()
+    // Free limits: apps in Rules (besides Any app) and rules per app.
+    val appCount = (ruleApps + rules.map { it.packageName }).filter { it != ANY_APP && it.isNotEmpty() }.toSet().size
+    val canAddApp = isPro || appCount < FreeLimits.APPS
+    fun canAddRule(pkg: String) = isPro || (pkg != ANY_APP && rules.count { it.packageName == pkg } < FreeLimits.RULES_PER_APP)
     val missing = Perm.missing(hasAccess, batteryOk)
 
     Scaffold(
@@ -162,8 +173,8 @@ private fun MainScreen() {
         floatingActionButton = {
             if (tab == Tab.RULES) {
                 ExtendedFloatingActionButton(
-                    onClick = { addingApp = true },
-                    icon = { Icon(Icons.Default.Add, null) },
+                    onClick = { if (canAddApp) addingApp = true else showPro = true },
+                    icon = { if (canAddApp) Icon(Icons.Default.Add, null) else Icon(Icons.Default.Lock, "Pro") },
                     text = { Text("Add app") },
                 )
             }
@@ -175,7 +186,10 @@ private fun MainScreen() {
                     store, rules, missing,
                     onGuide = { guide = it },
                     onEdit = { editing = it },
-                    onNewRule = { pkg, label -> editing = newRule(pkg, label) },
+                    onNewRule = { pkg, label -> if (canAddRule(pkg)) editing = newRule(pkg, label) else showPro = true },
+                    isPro = isPro,
+                    appCount = appCount,
+                    onUpgrade = { showPro = true },
                     focusApp = focusApp,
                     onFocused = { focusApp = null },
                 )
@@ -183,10 +197,12 @@ private fun MainScreen() {
                     store, rules, missing,
                     onGuide = { guide = it },
                     onMakeRule = { pkg, label, title ->
-                        editing = newRule(pkg, label).copy(pattern = title)
+                        val newApp = pkg !in ruleApps && rules.none { it.packageName == pkg }
+                        if ((newApp && !canAddApp) || !canAddRule(pkg)) showPro = true
+                        else editing = newRule(pkg, label).copy(pattern = title)
                     },
                 )
-                Tab.SETTINGS -> SettingsTab(store, hasAccess, batteryOk, onGuide = { guide = it })
+                Tab.SETTINGS -> SettingsTab(store, hasAccess, batteryOk, onGuide = { guide = it }, onUpgrade = { showPro = true })
             }
         }
     }
@@ -207,8 +223,13 @@ private fun MainScreen() {
             onDismiss = { editing = null },
             onSave = { store.upsert(it); editing = null },
             onDelete = { store.delete(rule.id); editing = null },
+            isPro = isPro,
+            onUpgrade = { showPro = true },
         )
     }
+
+    // Last, so it shows above the rule editor when opened from a locked option.
+    if (showPro) ProScreen(onDismiss = { showPro = false })
 }
 
 // ---------------------------------------------------------------- Rules tab
@@ -223,6 +244,9 @@ private fun RulesTab(
     onNewRule: (pkg: String, label: String) -> Unit,
     focusApp: String?,
     onFocused: () -> Unit,
+    isPro: Boolean,
+    appCount: Int,
+    onUpgrade: () -> Unit,
 ) {
     val context = LocalContext.current
     val ruleApps by store.ruleApps.collectAsStateWithLifecycle()
@@ -263,6 +287,9 @@ private fun RulesTab(
                 app = app,
                 settings = appSettings[app.packageName] ?: AppSettings(),
                 rules = rules.filter { it.packageName == app.packageName },
+                locked = !isPro && app.packageName == ANY_APP,
+                ruleLimit = if (isPro) null else FreeLimits.RULES_PER_APP,
+                onUpgrade = onUpgrade,
                 expanded = app.packageName in expanded,
                 onToggleExpanded = {
                     expanded = if (app.packageName in expanded) expanded - app.packageName else expanded + app.packageName
@@ -275,6 +302,17 @@ private fun RulesTab(
                 onToggleRule = { r, on -> store.upsert(r.copy(enabled = on)) },
                 onReorder = { from, to -> store.reorder(app.packageName, from, to) },
             )
+        }
+        if (!isPro) item {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Free: ${appCount.coerceAtMost(FreeLimits.APPS)} of ${FreeLimits.APPS} apps",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = onUpgrade) { Text("Get Pro ›", color = ProPink) }
+            }
         }
         if (apps.size == 1) item {
             Text(
@@ -291,6 +329,8 @@ private fun RulesTab(
             currentUri = cur.defaultSoundUri,
             currentName = cur.defaultSoundName,
             currentPlayWhenSilent = cur.defaultPlayWhenSilent,
+            isPro = isPro,
+            onUpgrade = onUpgrade,
             onDismiss = { defaultSoundFor = null },
             onSave = { uri, name, always ->
                 store.updateApp(app.packageName) { it.copy(defaultSoundUri = uri, defaultSoundName = name, defaultPlayWhenSilent = always) }
@@ -408,8 +448,30 @@ private fun AppGroupCard(
     onReorder: (from: Int, to: Int) -> Unit,
     expanded: Boolean,
     onToggleExpanded: () -> Unit,
+    locked: Boolean = false,
+    ruleLimit: Int? = null,
+    onUpgrade: () -> Unit = {},
 ) {
     val isAny = app.packageName == ANY_APP
+    if (locked) {
+        // Free version: Any app is visible but locked; tapping opens the Pro screen.
+        Card(Modifier.fillMaxWidth().clickable(onClick = onUpgrade)) {
+            Row(Modifier.padding(12.dp).alpha(0.6f), verticalAlignment = Alignment.CenterVertically) {
+                AppIcon(app)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(app.label, style = MaterialTheme.typography.titleMedium)
+                        Spacer(Modifier.width(8.dp)); ProBadge()
+                    }
+                    Text("Keyword rules for every app", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Icon(Icons.Default.Lock, "Pro only")
+            }
+        }
+        return
+    }
+    val canAdd = ruleLimit == null || rules.size < ruleLimit
     val view = LocalView.current
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(vertical = 8.dp)) {
@@ -421,7 +483,8 @@ private fun AppGroupCard(
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(app.label, style = MaterialTheme.typography.titleMedium)
-                    val count = "${rules.size} rule${if (rules.size == 1) "" else "s"}"
+                    val count = if (ruleLimit != null && !isAny) "${rules.size} of $ruleLimit rules"
+                        else "${rules.size} rule${if (rules.size == 1) "" else "s"}"
                     Text(
                         when {
                             isAny && rules.isEmpty() -> "Keyword rules for every app"
@@ -500,8 +563,9 @@ private fun AppGroupCard(
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = onAddRule) {
-                        Icon(Icons.Default.Add, null); Spacer(Modifier.width(6.dp)); Text("Add rule")
+                    TextButton(onClick = if (canAdd) onAddRule else onUpgrade) {
+                        Icon(if (canAdd) Icons.Default.Add else Icons.Default.Lock, null); Spacer(Modifier.width(6.dp)); Text("Add rule")
+                        if (!canAdd) { Spacer(Modifier.width(6.dp)); ProBadge() }
                     }
                     Spacer(Modifier.weight(1f))
                     if (!isAny) TextButton(onClick = onRemove) {
@@ -602,7 +666,7 @@ private val COOLDOWNS = listOf(0 to "Off", 5 to "5 s", 15 to "15 s", 30 to "30 s
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
-private fun SettingsTab(store: RuleStore, hasAccess: Boolean, batteryOk: Boolean, onGuide: (Perm) -> Unit) {
+private fun SettingsTab(store: RuleStore, hasAccess: Boolean, batteryOk: Boolean, onGuide: (Perm) -> Unit, onUpgrade: () -> Unit) {
     val context = LocalContext.current
     val enabled by store.enabled.collectAsStateWithLifecycle()
     val respectSilent by store.respectSilent.collectAsStateWithLifecycle()
@@ -693,6 +757,22 @@ private fun SettingsTab(store: RuleStore, hasAccess: Boolean, batteryOk: Boolean
                 if (batteryOk) "Allowed" else "Not allowed. Tap to see how to fix it.",
                 ok = batteryOk,
             ) { if (batteryOk) Perm.BATTERY.openSettings(context) else onGuide(Perm.BATTERY) }
+        }
+
+        item { SettingsHeader("Oh!Noti Pro") }
+        item {
+            val pro = remember { Pro.get(context) }
+            val isPro by pro.isPro.collectAsStateWithLifecycle()
+            ListItem(
+                modifier = Modifier.clickable(onClick = onUpgrade),
+                headlineContent = { Text(if (isPro) "Pro ✓  Thank you!" else "Unlock Pro") },
+                supportingContent = { Text(if (isPro) "All features unlocked" else "Unlimited apps and rules, Any app, play on silent, your own sounds") },
+                trailingContent = { if (!isPro) ProBadge() },
+            )
+            if (BuildConfig.DEBUG) {
+                val debug by pro.debugUnlock.collectAsStateWithLifecycle()
+                SwitchRow("Pretend Pro is bought", "Test builds only. Not in the Play Store version.", debug, pro::setDebugUnlock)
+            }
         }
 
         item { SettingsHeader("Help") }
