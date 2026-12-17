@@ -161,15 +161,12 @@ fun RuleEditorDialog(
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             Text(
-                                if (isAny) "No recent notifications from watched apps yet, so there are no suggestions and nothing to test against. Type the word yourself."
-                                else "No recent ${app.label} notifications yet, so there are no suggestions and nothing to test against. " +
-                                    if (watched) "Type the name yourself, or come back after a message arrives."
-                                    else "Type the chat name yourself, or watch ${app.label} and come back after a message arrives.",
+                                if (isAny) "No recent messages yet." else "No recent ${app.label} messages yet.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             if (!isAny && !watched) {
-                                OutlinedButton(onClick = { store.addWatchedApp(rule.packageName) }) { Text("Watch ${app.label}") }
+                                OutlinedButton(onClick = { store.addWatchedApp(rule.packageName) }) { Text("Watch ${app.label} for suggestions") }
                             }
                         }
                     } else {
