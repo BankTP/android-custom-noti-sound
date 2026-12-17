@@ -678,8 +678,8 @@ private fun AppLogo(size: androidx.compose.ui.unit.Dp) {
 }
 
 @Composable
-internal fun AppIcon(app: AppEntry) {
-    val bitmap = remember(app.packageName) { app.icon?.toBitmap(96, 96)?.asImageBitmap() }
-    if (bitmap != null) Image(bitmap, null, Modifier.size(36.dp))
-    else Icon(Icons.Default.Notifications, null, Modifier.size(36.dp))
+internal fun AppIcon(app: AppEntry, size: androidx.compose.ui.unit.Dp = 36.dp) {
+    val bitmap = remember(app.packageName) { app.icon?.toBitmap(144, 144)?.asImageBitmap() }
+    if (bitmap != null) Image(bitmap, null, Modifier.size(size))
+    else Icon(Icons.Default.Notifications, null, Modifier.size(size))
 }

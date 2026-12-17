@@ -14,13 +14,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import th.`in`.banktp.ohnoti.service.SoundPlayer
 
-/**
- * "Phone sounds" / "Audio file" buttons plus a test button.
- * [onPicked] gets the sound's uri and display name.
- */
+/** Launchers for the two ways to pick a sound. */
+class SoundPickers(val pickPhoneSound: () -> Unit, val pickAudioFile: () -> Unit)
+
+/** [onPicked] gets the chosen sound's uri and display name. */
 @Composable
-fun SoundPickerButtons(currentUri: String?, onPicked: (uri: String, name: String) -> Unit) {
+fun rememberSoundPickers(currentUri: String?, onPicked: (uri: String, name: String) -> Unit): SoundPickers {
     val context = LocalContext.current
+    val latest by rememberUpdatedState(onPicked)
 
     // Any audio file on the phone. We keep read permission across reboots.
     val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
@@ -28,7 +29,7 @@ fun SoundPickerButtons(currentUri: String?, onPicked: (uri: String, name: String
             runCatching {
                 context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            onPicked(uri.toString(), SystemHelpers.displayName(context, uri))
+            latest(uri.toString(), SystemHelpers.displayName(context, uri))
         }
     }
     // The phone's built-in notification sounds.
@@ -38,22 +39,32 @@ fun SoundPickerButtons(currentUri: String?, onPicked: (uri: String, name: String
             val uri = res.data?.getParcelableExtra<Uri>(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
             if (uri != null) {
                 val name = RingtoneManager.getRingtone(context, uri)?.getTitle(context) ?: "System sound"
-                onPicked(uri.toString(), name)
+                latest(uri.toString(), name)
             }
         }
     }
+    return SoundPickers(
+        pickPhoneSound = {
+            tonePicker.launch(
+                Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
+                    .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_NOTIFICATION)
+                    .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
+                    .putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, currentUri?.let(Uri::parse))
+            )
+        },
+        pickAudioFile = { filePicker.launch(arrayOf("audio/*")) },
+    )
+}
 
+/** "Phone sounds" / "Audio file" buttons plus a test button. */
+@Composable
+fun SoundPickerButtons(currentUri: String?, onPicked: (uri: String, name: String) -> Unit) {
+    val context = LocalContext.current
+    val pickers = rememberSoundPickers(currentUri, onPicked)
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = {
-                tonePicker.launch(
-                    Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
-                        .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_NOTIFICATION)
-                        .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
-                        .putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, currentUri?.let(Uri::parse))
-                )
-            }) { Text("Phone sounds") }
-            OutlinedButton(onClick = { filePicker.launch(arrayOf("audio/*")) }) { Text("Audio file") }
+            OutlinedButton(onClick = pickers.pickPhoneSound) { Text("Phone sounds") }
+            OutlinedButton(onClick = pickers.pickAudioFile) { Text("Audio file") }
         }
         if (currentUri != null) {
             TextButton(onClick = { SoundPlayer.play(context, Uri.parse(currentUri)) }) { Text("▶ Test sound") }
