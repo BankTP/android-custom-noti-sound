@@ -232,4 +232,10 @@
     <plurals name="rules_count"><item quantity="one">%d rule</item><item quantity="other">%d rules</item></plurals>
     <plurals name="listening_rules_on"><item quantity="one">Listening · %d rule on</item><item quantity="other">Listening · %d rules on</item></plurals>
     <string name="test_build">Test build</string>
+    <string name="choose_sound">Choose a sound</string>
+    <string name="change_arrow">Change ›</string>
+    <string name="choose_arrow">Choose ›</string>
+    <string name="phone_sounds_sub">Ringtones and alerts on this phone</string>
+    <string name="my_audio">My audio files</string>
+    <string name="my_audio_sub">Any audio file, like a voice clip</string>
 </resources>

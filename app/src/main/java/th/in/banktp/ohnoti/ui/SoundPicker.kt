@@ -59,18 +59,50 @@ fun rememberSoundPickers(currentUri: String?, onPicked: (uri: String, name: Stri
     )
 }
 
-/** "Phone sounds" / "Audio file" buttons plus a test button. */
+/** Popup with the two ways to pick a sound, each on its own line. "My audio files" is Pro. */
+@Composable
+fun SoundSourceDialog(pickers: SoundPickers, locked: Boolean, onUpgrade: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.choose_sound)) },
+        text = {
+            Column {
+                ListItem(
+                    modifier = Modifier.clickable { onDismiss(); pickers.pickPhoneSound() },
+                    leadingContent = { Text("🔔", style = MaterialTheme.typography.titleLarge) },
+                    headlineContent = { Text(stringResource(R.string.phone_sounds)) },
+                    supportingContent = { Text(stringResource(R.string.phone_sounds_sub)) },
+                    colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
+                )
+                ListItem(
+                    modifier = Modifier.clickable { onDismiss(); if (locked) onUpgrade() else pickers.pickAudioFile() },
+                    leadingContent = { Text("📁", style = MaterialTheme.typography.titleLarge) },
+                    headlineContent = {
+                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Text(stringResource(R.string.my_audio))
+                            if (locked) { Spacer(Modifier.width(8.dp)); ProBadge() }
+                        }
+                    },
+                    supportingContent = { Text(stringResource(R.string.my_audio_sub)) },
+                    colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
+                )
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+/** "Choose / Change" button that opens [SoundSourceDialog], plus a test button. */
 @Composable
 fun SoundPickerButtons(currentUri: String?, locked: Boolean = false, onUpgrade: () -> Unit = {}, onPicked: (uri: String, name: String) -> Unit) {
     val context = LocalContext.current
     val pickers = rememberSoundPickers(currentUri, onPicked)
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = pickers.pickPhoneSound) { Text(stringResource(R.string.phone_sounds)) }
-            OutlinedButton(onClick = if (locked) onUpgrade else pickers.pickAudioFile) {
-                Text(stringResource(R.string.audio_file))
-                if (locked) { Spacer(Modifier.width(6.dp)); ProBadge() }
-            }
+    var choosing by remember { mutableStateOf(false) }
+    if (choosing) SoundSourceDialog(pickers, locked, onUpgrade) { choosing = false }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(onClick = { choosing = true }) {
+            Text(stringResource(if (currentUri == null) R.string.choose_arrow else R.string.change_arrow))
         }
         if (currentUri != null) {
             TextButton(onClick = { SoundPlayer.play(context, Uri.parse(currentUri)) }) { Text(stringResource(R.string.test_sound)) }

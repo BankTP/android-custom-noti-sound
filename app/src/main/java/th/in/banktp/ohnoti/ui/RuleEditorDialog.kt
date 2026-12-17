@@ -74,6 +74,7 @@ fun RuleEditorDialog(
     var menuFor by remember { mutableStateOf<Int?>(null) }
     var active by remember { mutableIntStateOf(0) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var choosingSound by remember { mutableStateOf(false) }
 
     val isAny = rule.packageName == ANY_APP
     val store = remember { RuleStore.get(context) }
@@ -253,20 +254,26 @@ fun RuleEditorDialog(
                             enabled = rule.soundUri != null,
                             shape = CircleShape,
                         ) { Icon(Icons.Default.PlayArrow, stringResource(R.string.play)) }
-                        Spacer(Modifier.width(12.dp))
-                        Text(
-                            rule.soundName ?: stringResource(R.string.no_sound_yet),
-                            style = MaterialTheme.typography.bodyLarge,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OutlinedButton(onClick = pickers.pickPhoneSound, modifier = Modifier.weight(1f).height(56.dp)) { Text(stringResource(R.string.phone_sounds_btn)) }
-                        OutlinedButton(onClick = if (isPro) pickers.pickAudioFile else onUpgrade, modifier = Modifier.weight(1f).height(56.dp)) {
-                            Text(stringResource(R.string.my_audio_btn))
-                            if (!isPro) { Spacer(Modifier.width(6.dp)); ProBadge() }
+                        Spacer(Modifier.width(4.dp))
+                        // Tap the sound name to open the picker popup.
+                        Row(
+                            Modifier.weight(1f).clip16().clickable { choosingSound = true }.padding(horizontal = 8.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                rule.soundName ?: stringResource(R.string.no_sound_yet),
+                                style = MaterialTheme.typography.bodyLarge,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text(
+                                stringResource(if (rule.soundUri == null) R.string.choose_arrow else R.string.change_arrow),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
                         }
                     }
+                    if (choosingSound) SoundSourceDialog(pickers, locked = !isPro, onUpgrade = onUpgrade) { choosingSound = false }
 
                     PlayWhenSilentSwitch(rule.playWhenSilent, locked = !isPro, onUpgrade = onUpgrade) { rule = rule.copy(playWhenSilent = it) }
 

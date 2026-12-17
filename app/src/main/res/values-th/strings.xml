@@ -231,4 +231,10 @@
     <plurals name="rules_count"><item quantity="other">%d กฎ</item></plurals>
     <plurals name="listening_rules_on"><item quantity="other">กำลังฟัง · เปิด %d กฎ</item></plurals>
     <string name="test_build">รุ่นทดสอบ</string>
+    <string name="choose_sound">เลือกเสียง</string>
+    <string name="change_arrow">เปลี่ยน ›</string>
+    <string name="choose_arrow">เลือก ›</string>
+    <string name="phone_sounds_sub">เสียงเรียกเข้าและเสียงแจ้งเตือนในเครื่อง</string>
+    <string name="my_audio">ไฟล์เสียงของฉัน</string>
+    <string name="my_audio_sub">ไฟล์เสียงใดก็ได้ เช่น คลิปเสียง</string>
 </resources>
