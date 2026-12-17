@@ -27,8 +27,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import th.`in`.banktp.ohnoti.data.ANY_APP
+import th.`in`.banktp.ohnoti.data.Condition
 import th.`in`.banktp.ohnoti.data.MatchField
 import th.`in`.banktp.ohnoti.data.MatchMode
 import th.`in`.banktp.ohnoti.data.Rule
@@ -38,6 +40,16 @@ import th.`in`.banktp.ohnoti.service.NotificationLog
 import th.`in`.banktp.ohnoti.service.SoundPlayer
 
 private val FIELD_LABELS = listOf(MatchField.TITLE to "Chat / title", MatchField.TEXT to "Message", MatchField.ANY to "Either")
+private val MODE_LABELS = listOf(MatchMode.CONTAINS to "Contains", MatchMode.EXACT to "Is exactly", MatchMode.REGEX to "Matches regex")
+
+@Composable
+private fun AndDivider() {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        HorizontalDivider(Modifier.weight(1f))
+        Text("AND", Modifier.padding(horizontal = 10.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+        HorizontalDivider(Modifier.weight(1f))
+    }
+}
 
 /**
  * Full-screen rule editor. The app is fixed: it comes from the app card's "Add rule"
@@ -57,7 +69,8 @@ fun RuleEditorDialog(
     val context = LocalContext.current
     var rule by remember { mutableStateOf(initial) }
     var showMore by remember { mutableStateOf(initial.mode == MatchMode.REGEX || !initial.ignoreCase) }
-    var modeMenu by remember { mutableStateOf(false) }
+    var menuFor by remember { mutableStateOf<Int?>(null) }
+    var active by remember { mutableIntStateOf(0) }
     var confirmDelete by remember { mutableStateOf(false) }
 
     val isAny = rule.packageName == ANY_APP
@@ -72,14 +85,18 @@ fun RuleEditorDialog(
     val recent = remember(log, rule.packageName) {
         log.map { it.info }.filter { isAny || it.packageName == rule.packageName }
     }
-    val suggestions = remember(recent, rule.field) {
-        val src = if (rule.field == MatchField.TEXT) recent.map { it.text } else recent.map { it.title }
+    val conditions = rule.conditions
+    val activeIdx = active.coerceIn(0, conditions.lastIndex)
+    val activeCond = conditions[activeIdx]
+    fun setCond(i: Int, c: Condition) { rule = rule.withConditions(conditions.toMutableList().also { it[i] = c }) }
+    val suggestions = remember(recent, activeCond.field) {
+        val src = if (activeCond.field == MatchField.TEXT) recent.map { it.text } else recent.map { it.title }
         src.map { it.trim() }.filter { it.isNotEmpty() && it.length <= 40 }.distinct().take(8)
     }
     val matchCount = remember(recent, rule) { recent.count { RuleMatcher.matches(rule, it) } }
 
     // An empty "Any app" rule would ring for every notification on the phone.
-    val canSave = rule.soundUri != null && !(isAny && rule.pattern.isBlank())
+    val canSave = rule.soundUri != null && !(isAny && conditions.all { it.pattern.isBlank() })
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -125,45 +142,54 @@ fun RuleEditorDialog(
                     )
 
                     SectionLabel("When")
-                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                        FIELD_LABELS.forEachIndexed { i, (field, label) ->
-                            SegmentedButton(
-                                selected = rule.field == field,
-                                onClick = { rule = rule.copy(field = field) },
-                                shape = SegmentedButtonDefaults.itemShape(i, FIELD_LABELS.size),
-                            ) { Text(label, maxLines = 1) }
-                        }
-                    }
-                    Box {
-                        OutlinedTextField(
-                            value = rule.pattern,
-                            onValueChange = { rule = rule.copy(pattern = it) },
-                            label = {
-                                Text(
-                                    when (rule.mode) {
-                                        MatchMode.CONTAINS -> "contains"
-                                        MatchMode.EXACT -> "is exactly"
-                                        MatchMode.REGEX -> "matches regex"
+                    conditions.forEachIndexed { i, c ->
+                        if (i > 0) AndDivider()
+                        Box {
+                            OutlinedTextField(
+                                value = c.pattern,
+                                onValueChange = { setCond(i, c.copy(pattern = it)) },
+                                label = { Text("${FIELD_LABELS.first { it.first == c.field }.second} · ${MODE_LABELS.first { it.first == c.mode }.second.lowercase()}") },
+                                placeholder = { Text(if (c.field == MatchField.TEXT) "e.g. @me" else if (isAny) "e.g. urgent, or your name" else "e.g. Family") },
+                                trailingIcon = {
+                                    Row {
+                                        IconButton(onClick = { menuFor = i }) { Icon(Icons.Default.ArrowDropDown, "What to check") }
+                                        if (conditions.size > 1) {
+                                            IconButton(onClick = {
+                                                rule = rule.withConditions(conditions.filterIndexed { j, _ -> j != i })
+                                                active = 0
+                                            }) { Icon(Icons.Default.Close, "Remove condition") }
+                                        }
                                     }
-                                )
-                            },
-                            placeholder = { Text(if (isAny) "e.g. urgent, or your name" else "e.g. Family") },
-                            trailingIcon = {
-                                IconButton(onClick = { modeMenu = true }) { Icon(Icons.Default.ArrowDropDown, "How to match") }
-                            },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        DropdownMenu(expanded = modeMenu, onDismissRequest = { modeMenu = false }) {
-                            listOf(MatchMode.CONTAINS to "Contains", MatchMode.EXACT to "Is exactly", MatchMode.REGEX to "Matches regex").forEach { (m, l) ->
-                                DropdownMenuItem(
-                                    text = { Text(l) },
-                                    leadingIcon = { if (rule.mode == m) Icon(Icons.Default.Check, null) },
-                                    onClick = { rule = rule.copy(mode = m); modeMenu = false },
-                                )
+                                },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) active = i },
+                            )
+                            DropdownMenu(expanded = menuFor == i, onDismissRequest = { menuFor = null }) {
+                                Text("Check", Modifier.padding(horizontal = 12.dp, vertical = 4.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                                FIELD_LABELS.forEach { (f, l) ->
+                                    DropdownMenuItem(
+                                        text = { Text(l) },
+                                        leadingIcon = { if (c.field == f) Icon(Icons.Default.Check, null) },
+                                        onClick = { setCond(i, c.copy(field = f)); active = i; menuFor = null },
+                                    )
+                                }
+                                HorizontalDivider()
+                                Text("How", Modifier.padding(horizontal = 12.dp, vertical = 4.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                                MODE_LABELS.forEach { (m, l) ->
+                                    DropdownMenuItem(
+                                        text = { Text(l) },
+                                        leadingIcon = { if (c.mode == m) Icon(Icons.Default.Check, null) },
+                                        onClick = { setCond(i, c.copy(mode = m)); menuFor = null },
+                                    )
+                                }
                             }
                         }
                     }
+                    TextButton(onClick = {
+                        val f = if (conditions.any { it.field == MatchField.TEXT }) MatchField.TITLE else MatchField.TEXT
+                        rule = rule.withConditions(conditions + Condition(field = f))
+                        active = conditions.size
+                    }) { Text("＋ And also…") }
 
                     if (recent.isEmpty()) {
                         // Nothing seen yet: explain where suggestions come from, offer to watch the app.
@@ -183,15 +209,15 @@ fun RuleEditorDialog(
                     } else {
                         if (suggestions.isNotEmpty()) {
                             Text(
-                                "Recent from ${app.label}, tap to use:",
+                                if (activeCond.field == MatchField.TEXT) "Recent messages from ${app.label}, tap to use:" else "Recent from ${app.label}, tap to use:",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 suggestions.forEach { s ->
                                     FilterChip(
-                                        selected = rule.pattern == s,
-                                        onClick = { rule = rule.copy(pattern = s) },
+                                        selected = activeCond.pattern == s,
+                                        onClick = { setCond(activeIdx, activeCond.copy(pattern = s)) },
                                         label = { Text(s, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                     )
                                 }
@@ -200,7 +226,7 @@ fun RuleEditorDialog(
 
                         // Live check against recent notifications
                         val (checkText, good) = when {
-                            rule.pattern.isBlank() && !isAny -> "Matches every ${app.label} notification." to true
+                            conditions.all { it.pattern.isBlank() } && !isAny -> "Matches every ${app.label} notification." to true
                             matchCount > 0 -> "✓ Matches $matchCount of the last ${recent.size} ${app.label} notifications" to true
                             else -> "Matches none of the last ${recent.size} ${app.label} notifications" to false
                         }

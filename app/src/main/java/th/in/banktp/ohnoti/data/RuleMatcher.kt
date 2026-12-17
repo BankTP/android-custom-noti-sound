@@ -28,23 +28,27 @@ object RuleMatcher {
         return app.defaultSoundUri?.let { SoundMatch(null, it, app.defaultSoundName, app.defaultPlayWhenSilent) }
     }
 
-    fun matches(rule: Rule, info: NotiInfo): Boolean {
-        val targets = when (rule.field) {
+    /** True when every condition of the rule matches (AND). */
+    fun matches(rule: Rule, info: NotiInfo): Boolean =
+        rule.conditions.all { matches(it, rule.ignoreCase, info) }
+
+    fun matches(c: Condition, ignoreCase: Boolean, info: NotiInfo): Boolean {
+        val targets = when (c.field) {
             MatchField.TITLE -> listOf(info.title)
             MatchField.TEXT -> listOf(info.text)
             MatchField.ANY -> listOf(info.title, info.text)
         }
-        return targets.any { matchOne(rule, it) }
+        return targets.any { matchOne(c, ignoreCase, it) }
     }
 
-    private fun matchOne(rule: Rule, value: String): Boolean {
-        if (rule.pattern.isEmpty()) return true // empty pattern = any notification from the app
-        return when (rule.mode) {
-            MatchMode.CONTAINS -> value.contains(rule.pattern, ignoreCase = rule.ignoreCase)
-            MatchMode.EXACT -> value.trim().equals(rule.pattern.trim(), ignoreCase = rule.ignoreCase)
+    private fun matchOne(c: Condition, ignoreCase: Boolean, value: String): Boolean {
+        if (c.pattern.isEmpty()) return true // empty pattern = no check
+        return when (c.mode) {
+            MatchMode.CONTAINS -> value.contains(c.pattern, ignoreCase = ignoreCase)
+            MatchMode.EXACT -> value.trim().equals(c.pattern.trim(), ignoreCase = ignoreCase)
             MatchMode.REGEX -> runCatching {
-                val opts = if (rule.ignoreCase) setOf(RegexOption.IGNORE_CASE) else emptySet()
-                Regex(rule.pattern, opts).containsMatchIn(value)
+                val opts = if (ignoreCase) setOf(RegexOption.IGNORE_CASE) else emptySet()
+                Regex(c.pattern, opts).containsMatchIn(value)
             }.getOrDefault(false)
         }
     }

@@ -902,8 +902,12 @@ private fun RuleRow(
             IconButton(onClick = {}, modifier = dragHandle) { Icon(Icons.Default.Menu, "Drag to reorder") }
         } else Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
-            val condition = if (rule.pattern.isEmpty()) "Any notification"
-                else "${rule.field.label.substringBefore(" (")} ${rule.mode.label.lowercase()} \"${rule.pattern}\""
+            val condition = rule.conditions.filter { it.pattern.isNotEmpty() }
+                .mapIndexed { i, c ->
+                    val f = c.field.label.substringBefore(" (")
+                    "${if (i == 0) f else f.lowercase()} ${c.mode.label.lowercase()} \"${c.pattern}\""
+                }
+                .joinToString(" and ").ifEmpty { "Any notification" }
             if (rule.label != null) {
                 // Label first, condition underneath, so the list says what each rule is for.
                 Text(rule.label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)

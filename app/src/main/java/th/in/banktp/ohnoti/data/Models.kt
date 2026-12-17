@@ -17,6 +17,23 @@ enum class MatchMode(val label: String) {
     REGEX("Regex"),
 }
 
+/** One check on a notification. A rule's conditions must all match (AND). */
+data class Condition(
+    val field: MatchField = MatchField.TITLE,
+    val mode: MatchMode = MatchMode.CONTAINS,
+    val pattern: String = "",
+) {
+    fun toJson(): JSONObject = JSONObject().put("field", field.name).put("mode", mode.name).put("pattern", pattern)
+
+    companion object {
+        fun fromJson(o: JSONObject) = Condition(
+            field = runCatching { MatchField.valueOf(o.getString("field")) }.getOrDefault(MatchField.TITLE),
+            mode = runCatching { MatchMode.valueOf(o.getString("mode")) }.getOrDefault(MatchMode.CONTAINS),
+            pattern = o.optString("pattern"),
+        )
+    }
+}
+
 /**
  * "When [packageName] posts a notification whose [field] [mode] [pattern], play [soundUri]."
  * Rules are checked top to bottom; the first enabled match wins.
@@ -36,8 +53,20 @@ data class Rule(
     val label: String? = null,
     /** Play even when the phone is on silent, vibrate or Do Not Disturb. */
     val playWhenSilent: Boolean = false,
+    /** More conditions joined with AND to the first one ([field] [mode] [pattern]). */
+    val extra: List<Condition> = emptyList(),
 ) {
+    /** All conditions, first one included. Every one must match. */
+    val conditions: List<Condition> get() = listOf(Condition(field, mode, pattern)) + extra
+
+    /** Replaces all conditions; the first becomes [field]/[mode]/[pattern]. */
+    fun withConditions(list: List<Condition>): Rule {
+        val first = list.firstOrNull() ?: Condition()
+        return copy(field = first.field, mode = first.mode, pattern = first.pattern, extra = list.drop(1))
+    }
+
     fun toJson(): JSONObject = JSONObject()
+        .put("extra", org.json.JSONArray().apply { extra.forEach { put(it.toJson()) } })
         .put("id", id)
         .put("label", label)
         .put("playWhenSilent", playWhenSilent)
@@ -65,6 +94,7 @@ data class Rule(
             enabled = o.optBoolean("enabled", true),
             label = o.optString("label").takeIf { it.isNotBlank() && it != "null" },
             playWhenSilent = o.optBoolean("playWhenSilent", false),
+            extra = o.optJSONArray("extra")?.let { a -> (0 until a.length()).map { Condition.fromJson(a.getJSONObject(it)) } } ?: emptyList(),
         )
     }
 }

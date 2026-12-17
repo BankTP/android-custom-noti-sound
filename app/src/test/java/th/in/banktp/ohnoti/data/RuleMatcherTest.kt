@@ -83,4 +83,18 @@ class RuleMatcherTest {
         val apps = mapOf(line to AppSettings(defaultSoundUri = "d", defaultPlayWhenSilent = true))
         assertEquals(true, RuleMatcher.resolve(emptyList(), apps, info("Other"))?.playWhenSilent)
     }
+
+    @Test fun andConditionsMustAllMatch() {
+        val r = rule("Team").copy(extra = listOf(Condition(MatchField.TEXT, MatchMode.CONTAINS, "@me")))
+        assertEquals(r, RuleMatcher.findMatch(listOf(r), info("Team chat", "@me look")))
+        assertNull(RuleMatcher.findMatch(listOf(r), info("Team chat", "lunch?")))
+        assertNull(RuleMatcher.findMatch(listOf(r), info("Family", "@me look")))
+    }
+
+    @Test fun extraConditionsSurviveJson() {
+        val r = rule("Team").copy(extra = listOf(Condition(MatchField.TEXT, MatchMode.EXACT, "@me")))
+        assertEquals(r, Rule.fromJson(r.toJson()))
+        val old = rule("Team").toJson().apply { remove("extra") }
+        assertEquals(emptyList<Condition>(), Rule.fromJson(old).extra)
+    }
 }
