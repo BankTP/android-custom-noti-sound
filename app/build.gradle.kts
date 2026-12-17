@@ -31,7 +31,7 @@ android {
         }
     }
 
-    // "prod" is the real app. "testing" installs next to it as th.in.banktp.ohnoti.test,
+    // "prod" is the real app. "dev" (the test build) installs next to it as th.in.banktp.ohnoti.test,
     // with a TEST strip on the icon and a TEST badge in the title bar.
     flavorDimensions += "env"
     productFlavors {
@@ -39,7 +39,7 @@ android {
             dimension = "env"
             buildConfigField("boolean", "IS_TEST", "false")
         }
-        create("testing") {
+        create("dev") {
             dimension = "env"
             applicationIdSuffix = ".test"
             versionNameSuffix = "-test"

@@ -23,9 +23,9 @@ jobs:
         run: ./gradlew testProdDebugUnitTest
       - name: Build debug APKs (production and test)
         run: |
-          ./gradlew assembleProdDebug assembleTestingDebug
+          ./gradlew assembleProdDebug assembleDevDebug
           cp app/build/outputs/apk/prod/debug/app-prod-debug.apk OhNoti.apk
-          cp app/build/outputs/apk/testing/debug/app-testing-debug.apk OhNoti-test.apk
+          cp app/build/outputs/apk/dev/debug/app-dev-debug.apk OhNoti-test.apk
       - uses: actions/upload-artifact@v4
         with:
           name: OhNoti-debug-apk
