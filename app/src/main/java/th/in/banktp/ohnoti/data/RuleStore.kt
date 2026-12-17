@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.json.JSONArray
 import org.json.JSONObject
+import th.`in`.banktp.ohnoti.service.QuickTile
 
 /**
  * Rules and watched apps, saved as JSON in SharedPreferences.
@@ -12,7 +13,26 @@ import org.json.JSONObject
  */
 class RuleStore private constructor(context: Context) {
 
-    private val prefs = context.applicationContext.getSharedPreferences("chatsound", Context.MODE_PRIVATE)
+    private val appContext = context.applicationContext
+    private val prefs = appContext.getSharedPreferences("chatsound", Context.MODE_PRIVATE)
+
+    private val _listenerConnected = MutableStateFlow(false)
+    /** True while Android has our notification listener connected. */
+    val listenerConnected: StateFlow<Boolean> = _listenerConnected
+
+    private val _lastHeardAt = MutableStateFlow(prefs.getLong(KEY_LAST_HEARD, 0L))
+    /** When the listener last received any notification (ms since epoch, 0 = never). */
+    val lastHeardAt: StateFlow<Long> = _lastHeardAt
+
+    fun setListenerConnected(on: Boolean) {
+        _listenerConnected.value = on
+        QuickTile.refresh(appContext)
+    }
+
+    fun markHeard(now: Long = System.currentTimeMillis()) {
+        _lastHeardAt.value = now
+        prefs.edit().putLong(KEY_LAST_HEARD, now).apply()
+    }
 
     private val _rules = MutableStateFlow(loadRules())
     val rules: StateFlow<List<Rule>> = _rules
@@ -134,6 +154,7 @@ class RuleStore private constructor(context: Context) {
     fun setEnabled(on: Boolean) {
         _enabled.value = on
         prefs.edit().putBoolean(KEY_ENABLED, on).apply()
+        QuickTile.refresh(appContext)
     }
 
     fun addWatchedApp(pkg: String) = saveApps(_watchedApps.value + pkg)
@@ -165,6 +186,7 @@ class RuleStore private constructor(context: Context) {
         private const val KEY_APP_SETTINGS = "app_settings"
         private const val KEY_RULE_APPS = "rule_apps"
         private const val KEY_THEME = "theme_mode"
+        private const val KEY_LAST_HEARD = "last_heard_at"
         private const val KEY_SHOW_STATUS = "show_status_notification"
         private const val KEY_RESPECT_SILENT = "respect_silent"
         private const val KEY_RESPECT_DND = "respect_dnd"

@@ -13,6 +13,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
@@ -223,7 +225,7 @@ private fun RulesTab(
         val idx = apps.indexOfFirst { it.packageName == pkg }
         if (idx < 0) return@LaunchedEffect
         if (pkg !in expanded) expanded = expanded + pkg
-        val itemsBefore = (if (missing.isNotEmpty()) 1 else 0) + 1 // banners + hint
+        val itemsBefore = 1 + (if (missing.isNotEmpty()) 1 else 0) + 1 // status + banners + hint
         listState.animateScrollToItem(itemsBefore + idx)
         onFocused()
     }
@@ -233,6 +235,7 @@ private fun RulesTab(
         contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 96.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        item { ListeningStatus(store, hasAccess = Perm.NOTIFICATION_ACCESS !in missing, onGuide = onGuide) }
         if (missing.isNotEmpty()) item { PermissionBanners(missing, onGuide) }
         item {
             Hint("Tap an app to open it. Any app rules are checked first, then the app's rules top to bottom (hold ≡ and drag to reorder), then its default sound.")
@@ -289,6 +292,50 @@ private fun RulesTab(
             },
             dismissButton = { TextButton(onClick = { removing = null }) { Text("Cancel") } },
         )
+    }
+}
+
+/** One-line "is it working?" indicator: green when listening, grey when paused, red when it can't hear anything. */
+@Composable
+private fun ListeningStatus(store: RuleStore, hasAccess: Boolean, onGuide: (Perm) -> Unit) {
+    val enabled by store.enabled.collectAsStateWithLifecycle()
+    val connected by store.listenerConnected.collectAsStateWithLifecycle()
+    val lastHeard by store.lastHeardAt.collectAsStateWithLifecycle()
+    // Re-render every 30 s so "last heard" stays current.
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) { kotlinx.coroutines.delay(30_000); now = System.currentTimeMillis() }
+    }
+    val heard = if (lastHeard == 0L) "nothing heard yet" else "last heard ${ago(now - lastHeard)}"
+    val green = Color(0xFF1E9E55)
+    val (color, text) = when {
+        !hasAccess -> MaterialTheme.colorScheme.error to "Not listening: notification access is off"
+        !enabled -> MaterialTheme.colorScheme.outline to "Paused · $heard"
+        !connected -> Color(0xFFE0A100) to "Starting up… · $heard"
+        else -> green to "Listening · $heard"
+    }
+    Row(
+        Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(color.copy(alpha = 0.10f))
+            .clickable(enabled = !hasAccess) { onGuide(Perm.NOTIFICATION_ACCESS) }
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(10.dp).clip(CircleShape).background(color))
+        Spacer(Modifier.width(10.dp))
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+        if (!hasAccess) Text("Fix", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.error)
+    }
+}
+
+private fun ago(ms: Long): String {
+    val s = (ms / 1000).coerceAtLeast(0)
+    return when {
+        s < 60 -> "just now"
+        s < 3600 -> "${s / 60} min ago"
+        s < 86_400 -> "${s / 3600} h ago"
+        else -> "${s / 86_400} d ago"
     }
 }
 

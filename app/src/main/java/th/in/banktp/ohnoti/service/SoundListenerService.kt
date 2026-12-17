@@ -41,6 +41,7 @@ class SoundListenerService : NotificationListenerService() {
 
     override fun onListenerConnected() {
         Log.i(TAG, "Listener connected")
+        store.setListenerConnected(true)
         scope?.cancel()
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Main).also { sc ->
             // Keep the optional "running" notification in step with the settings.
@@ -56,17 +57,20 @@ class SoundListenerService : NotificationListenerService() {
     }
 
     override fun onListenerDisconnected() {
+        store.setListenerConnected(false)
         scope?.cancel(); scope = null
         StatusNotification.hide(this)
     }
 
     override fun onDestroy() {
+        store.setListenerConnected(false)
         scope?.cancel(); scope = null
         super.onDestroy()
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         if (sbn.packageName == packageName) return
+        store.markHeard() // proof of life for the status line, whatever app it came from
         val watched = store.watchedApps.value
         val rules = store.rules.value
         val hasAnyAppRules = rules.any { it.packageName == ANY_APP && it.enabled }
