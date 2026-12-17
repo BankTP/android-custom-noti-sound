@@ -9,7 +9,7 @@ import android.util.Log
 
 /** Plays one sound at a time on the notification audio stream. */
 object SoundPlayer {
-    private const val TAG = "ChatSound"
+    private const val TAG = "KnowThatNoti"
     private var player: MediaPlayer? = null
 
     @Synchronized

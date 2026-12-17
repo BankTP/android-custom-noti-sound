@@ -37,7 +37,7 @@ private enum class Tab(val label: String, val icon: ImageVector) {
 }
 
 @Composable
-fun ChatSoundApp() {
+fun KnowThatNotiApp() {
     val scheme = if (androidx.compose.foundation.isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()
     MaterialTheme(colorScheme = scheme) { MainScreen() }
 }
@@ -63,7 +63,7 @@ private fun MainScreen() {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (tab == Tab.RULES) "ChatSound" else tab.label) },
+                title = { Text(if (tab == Tab.RULES) "KnowThatNoti" else tab.label) },
                 actions = {
                     if (!enabled) {
                         AssistChip(
@@ -147,7 +147,7 @@ private fun RulesTab(
         if (!hasAccess) item {
             SetupCard(
                 "Notification access needed",
-                "ChatSound can't hear any notifications yet. Grant access in Settings.",
+                "KnowThatNoti can't hear any notifications yet. Grant access in Settings.",
                 "Open Settings",
                 onGrant,
             )
@@ -264,7 +264,7 @@ private fun SettingsTab(store: RuleStore, hasAccess: Boolean, batteryOk: Boolean
     LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
         item { SettingsHeader("General") }
         item {
-            SwitchRow("Play custom sounds", "Turn off to pause ChatSound without deleting rules.", enabled, store::setEnabled)
+            SwitchRow("Play custom sounds", "Turn off to pause KnowThatNoti without deleting rules.", enabled, store::setEnabled)
         }
         item {
             SwitchRow(
@@ -298,15 +298,15 @@ private fun SettingsTab(store: RuleStore, hasAccess: Boolean, batteryOk: Boolean
         item {
             StatusRow(
                 "Notification access",
-                if (hasAccess) "Granted" else "Needed so ChatSound can see notifications",
+                if (hasAccess) "Granted" else "Needed so KnowThatNoti can see notifications",
                 ok = hasAccess,
             ) { SystemHelpers.openNotificationAccessSettings(context) }
         }
         item {
             StatusRow(
                 "Run in background",
-                if (batteryOk) "Battery optimization is off for ChatSound"
-                else "Allow so the phone doesn't stop ChatSound to save battery",
+                if (batteryOk) "Battery optimization is off for KnowThatNoti"
+                else "Allow so the phone doesn't stop KnowThatNoti to save battery",
                 ok = batteryOk,
             ) { SystemHelpers.requestIgnoreBatteryOptimizations(context) }
         }
@@ -326,7 +326,7 @@ private fun SettingsTab(store: RuleStore, hasAccess: Boolean, batteryOk: Boolean
                 runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull()
             }
             ListItem(
-                headlineContent = { Text("ChatSound ${version ?: ""}") },
+                headlineContent = { Text("KnowThatNoti ${version ?: ""}") },
                 supportingContent = { Text(context.packageName) },
             )
         }

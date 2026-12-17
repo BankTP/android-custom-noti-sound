@@ -1,4 +1,4 @@
 <resources>
-    <string name="app_name">ChatSound</string>
-    <string name="listener_label">ChatSound per-chat sounds</string>
+    <string name="app_name">KnowThatNoti</string>
+    <string name="listener_label">KnowThatNoti custom sounds</string>
 </resources>

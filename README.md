@@ -1,7 +1,9 @@
-# ChatSound
+# KnowThatNoti
 
-Android app that plays a custom sound for notifications from chosen apps, based on what the
-notification says. Built for chat apps that don't let you set a different sound per chat room.
+"Oh, I know that noti." Android app that plays your own sound for notifications from chosen
+apps, based on what the notification says: a specific chat room, a calendar reminder, a
+delivery update or any other alert that should sound different. Handy for chat apps that
+don't let you set a different sound per chat room.
 
 ## How it works
 
@@ -17,13 +19,13 @@ notification says. Built for chat apps that don't let you set a different sound 
 
 ## Using it
 
-1. Open ChatSound and tap **Grant access**, then turn ChatSound on in the notification access list.
+1. Open KnowThatNoti and tap **Grant access**, then turn KnowThatNoti on in the notification access list.
 2. Allow it to ignore battery optimization so the phone doesn't kill it.
 3. **Watch an app** (for example LINE), then get a message in it. It appears under
    **Recent notifications**. Tap it to make a rule for that chat, then pick a sound from the
    phone's sounds or any audio file.
 4. To hear only your sound, tap **Mute its sound** next to the app and set its notifications
-   (or just that chat's channel) to silent. Silent notifications still reach ChatSound.
+   (or just that chat's channel) to silent. Silent notifications still reach KnowThatNoti.
 
 ## Build
 

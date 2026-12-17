@@ -113,5 +113,5 @@ class SoundListenerService : NotificationListenerService() {
         } catch (e: PackageManager.NameNotFoundException) { pkg }
     }
 
-    companion object { private const val TAG = "ChatSound" }
+    companion object { private const val TAG = "KnowThatNoti" }
 }

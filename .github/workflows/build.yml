@@ -24,19 +24,19 @@ jobs:
       - name: Build debug APK
         run: |
           ./gradlew assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk ChatSound.apk
+          cp app/build/outputs/apk/debug/app-debug.apk KnowThatNoti.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: ChatSound-debug-apk
-          path: ChatSound.apk
+          name: KnowThatNoti-debug-apk
+          path: KnowThatNoti.apk
       # Every build on main becomes a release, so the newest APK is always at
-      # https://github.com/<owner>/<repo>/releases/latest/download/ChatSound.apk
+      # https://github.com/<owner>/<repo>/releases/latest/download/KnowThatNoti.apk
       - name: Publish release
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: ChatSound build ${{ github.run_number }}
-          body: Debug build of ${{ github.sha }}. Install ChatSound.apk on your phone.
-          files: ChatSound.apk
+          name: KnowThatNoti build ${{ github.run_number }}
+          body: Debug build of ${{ github.sha }}. Install KnowThatNoti.apk on your phone.
+          files: KnowThatNoti.apk
           make_latest: true
