@@ -13,6 +13,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.LocalView
+import android.view.HapticFeedbackConstants
+import sh.calvin.reorderable.ReorderableColumn
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -186,7 +189,7 @@ private fun RulesTab(
     ) {
         if (missing.isNotEmpty()) item { PermissionBanners(missing, onGuide) }
         item {
-            Hint("Any app rules are checked first, then the app's own rules top to bottom, then the app's default sound.")
+            Hint("Tap an app to open it. Any app rules are checked first, then the app's rules top to bottom (hold ≡ and drag to reorder), then its default sound.")
         }
         items(apps, key = { "group:${it.packageName}" }) { app ->
             AppGroupCard(
@@ -199,7 +202,7 @@ private fun RulesTab(
                 onAddRule = { onNewRule(app.packageName, app.label) },
                 onEdit = onEdit,
                 onToggleRule = { r, on -> store.upsert(r.copy(enabled = on)) },
-                onMove = { r, d -> store.move(r.id, d) },
+                onReorder = { from, to -> store.reorder(app.packageName, from, to) },
             )
         }
         if (apps.size == 1) item {
@@ -250,36 +253,68 @@ private fun AppGroupCard(
     onAddRule: () -> Unit,
     onEdit: (Rule) -> Unit,
     onToggleRule: (Rule, Boolean) -> Unit,
-    onMove: (Rule, Int) -> Unit,
+    onReorder: (from: Int, to: Int) -> Unit,
 ) {
     val isAny = app.packageName == ANY_APP
+    // Collapsed by default; remembered while the app is open.
+    var expanded by rememberSaveable(app.packageName) { mutableStateOf(false) }
+    val view = LocalView.current
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(vertical = 8.dp)) {
-            Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 AppIcon(app)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(app.label, style = MaterialTheme.typography.titleMedium)
+                    val count = "${rules.size} rule${if (rules.size == 1) "" else "s"}"
                     Text(
-                        if (isAny) "Keyword rules for every app" else "${rules.size} rule${if (rules.size == 1) "" else "s"}",
+                        when {
+                            isAny && rules.isEmpty() -> "Keyword rules for every app"
+                            isAny -> "$count for every app"
+                            settings.defaultSoundUri != null -> "$count · else ♪ ${settings.defaultSoundName ?: "sound"}"
+                            else -> count
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
-                if (!isAny) IconButton(onClick = onRemove) { Icon(Icons.Default.Delete, "Remove app") }
+                Icon(
+                    if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                    if (expanded) "Collapse" else "Expand",
+                )
+                Spacer(Modifier.width(4.dp))
                 Switch(checked = settings.enabled, onCheckedChange = onToggleApp)
             }
 
-            Column(Modifier.alpha(if (settings.enabled) 1f else 0.45f)) {
-                rules.forEachIndexed { i, rule ->
-                    RuleRow(
-                        rule,
-                        canUp = i > 0, canDown = i < rules.lastIndex,
-                        onClick = { onEdit(rule) },
-                        onToggle = { onToggleRule(rule, it) },
-                        onUp = { onMove(rule, -1) },
-                        onDown = { onMove(rule, 1) },
-                    )
+            if (expanded) Column(Modifier.alpha(if (settings.enabled) 1f else 0.45f)) {
+                ReorderableColumn(
+                    list = rules,
+                    onSettle = { from, to -> onReorder(from, to) },
+                    onMove = { view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK) },
+                ) { _, rule, isDragging ->
+                    key(rule.id) {
+                        ReorderableItem {
+                            Surface(
+                                tonalElevation = if (isDragging) 6.dp else 0.dp,
+                                shadowElevation = if (isDragging) 4.dp else 0.dp,
+                                color = if (isDragging) MaterialTheme.colorScheme.surface else androidx.compose.ui.graphics.Color.Transparent,
+                            ) {
+                                RuleRow(
+                                    rule,
+                                    dragHandle = Modifier.draggableHandle(
+                                        onDragStarted = { view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS) },
+                                    ),
+                                    showHandle = rules.size > 1,
+                                    onClick = { onEdit(rule) },
+                                    onToggle = { onToggleRule(rule, it) },
+                                )
+                            }
+                        }
+                    }
                 }
                 if (!isAny) {
                     ListItem(
@@ -295,8 +330,14 @@ private fun AppGroupCard(
                         supportingContent = { Text("Default sound when no rule matches. Tap to change.") },
                     )
                 }
-                TextButton(onClick = onAddRule, modifier = Modifier.padding(start = 4.dp)) {
-                    Icon(Icons.Default.Add, null); Spacer(Modifier.width(6.dp)); Text("Add rule")
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = onAddRule, modifier = Modifier.padding(start = 4.dp)) {
+                        Icon(Icons.Default.Add, null); Spacer(Modifier.width(6.dp)); Text("Add rule")
+                    }
+                    Spacer(Modifier.weight(1f))
+                    if (!isAny) TextButton(onClick = onRemove) {
+                        Text("Remove app", color = MaterialTheme.colorScheme.error)
+                    }
                 }
             }
         }
@@ -531,17 +572,19 @@ private fun SectionHeader(title: String, subtitle: String) {
 @Composable
 private fun RuleRow(
     rule: Rule,
-    canUp: Boolean,
-    canDown: Boolean,
+    dragHandle: Modifier,
+    showHandle: Boolean,
     onClick: () -> Unit,
     onToggle: (Boolean) -> Unit,
-    onUp: () -> Unit,
-    onDown: () -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(start = 4.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (showHandle) {
+            // Hold and drag to change the order.
+            IconButton(onClick = {}, modifier = dragHandle) { Icon(Icons.Default.Menu, "Drag to reorder") }
+        } else Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 if (rule.pattern.isEmpty()) "Any notification"
@@ -551,8 +594,6 @@ private fun RuleRow(
             )
             Text("♪ ${rule.soundName ?: "No sound chosen"}", style = MaterialTheme.typography.bodySmall)
         }
-        IconButton(onClick = onUp, enabled = canUp, modifier = Modifier.size(36.dp)) { Icon(Icons.Default.KeyboardArrowUp, "Move up") }
-        IconButton(onClick = onDown, enabled = canDown, modifier = Modifier.size(36.dp)) { Icon(Icons.Default.KeyboardArrowDown, "Move down") }
         Switch(checked = rule.enabled, onCheckedChange = onToggle)
     }
 }

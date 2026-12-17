@@ -68,6 +68,17 @@ class RuleStore private constructor(context: Context) {
         saveRules(list)
     }
 
+    /** Drag-and-drop: moves the rule at [from] to [to], both counted within the [pkg] group. */
+    fun reorder(pkg: String, from: Int, to: Int) {
+        val list = _rules.value.toMutableList()
+        val slots = list.indices.filter { list[it].packageName == pkg }
+        if (from !in slots.indices || to !in slots.indices || from == to) return
+        val group = slots.map { list[it] }.toMutableList()
+        group.add(to, group.removeAt(from))
+        slots.forEachIndexed { k, idx -> list[idx] = group[k] }
+        saveRules(list)
+    }
+
     fun settingsFor(pkg: String): AppSettings = _appSettings.value[pkg] ?: AppSettings()
 
     fun updateApp(pkg: String, change: (AppSettings) -> AppSettings) {
