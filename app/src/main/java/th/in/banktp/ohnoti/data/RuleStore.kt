@@ -158,7 +158,10 @@ class RuleStore private constructor(context: Context) {
     }
 
     fun addWatchedApp(pkg: String) = saveApps(_watchedApps.value + pkg)
-    fun removeWatchedApp(pkg: String) = saveApps(_watchedApps.value - pkg)
+    fun removeWatchedApp(pkg: String) {
+        saveApps(_watchedApps.value - pkg)
+        th.`in`.banktp.ohnoti.service.NotificationLog.removeApp(pkg)
+    }
 
     private fun saveApps(apps: Set<String>) {
         _watchedApps.value = apps

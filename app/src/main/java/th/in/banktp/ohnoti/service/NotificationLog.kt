@@ -20,5 +20,9 @@ object NotificationLog {
         _entries.value = (listOf(entry) + _entries.value).take(MAX)
     }
 
+    fun removeApp(pkg: String) {
+        _entries.value = _entries.value.filter { it.info.packageName != pkg }
+    }
+
     fun clear() { _entries.value = emptyList() }
 }
