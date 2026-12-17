@@ -1,5 +1,7 @@
 package th.`in`.banktp.ohnoti.ui
 
+import th.`in`.banktp.ohnoti.R
+import androidx.compose.ui.res.stringResource
 import android.app.Activity
 import android.content.Intent
 import android.media.RingtoneManager
@@ -39,7 +41,7 @@ fun rememberSoundPickers(currentUri: String?, onPicked: (uri: String, name: Stri
             @Suppress("DEPRECATION")
             val uri = res.data?.getParcelableExtra<Uri>(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
             if (uri != null) {
-                val name = RingtoneManager.getRingtone(context, uri)?.getTitle(context) ?: "System sound"
+                val name = RingtoneManager.getRingtone(context, uri)?.getTitle(context) ?: context.getString(R.string.system_sound)
                 latest(uri.toString(), name)
             }
         }
@@ -64,14 +66,14 @@ fun SoundPickerButtons(currentUri: String?, locked: Boolean = false, onUpgrade: 
     val pickers = rememberSoundPickers(currentUri, onPicked)
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = pickers.pickPhoneSound) { Text("Phone sounds") }
+            OutlinedButton(onClick = pickers.pickPhoneSound) { Text(stringResource(R.string.phone_sounds)) }
             OutlinedButton(onClick = if (locked) onUpgrade else pickers.pickAudioFile) {
-                Text("Audio file")
+                Text(stringResource(R.string.audio_file))
                 if (locked) { Spacer(Modifier.width(6.dp)); ProBadge() }
             }
         }
         if (currentUri != null) {
-            TextButton(onClick = { SoundPlayer.play(context, Uri.parse(currentUri)) }) { Text("▶ Test sound") }
+            TextButton(onClick = { SoundPlayer.play(context, Uri.parse(currentUri)) }) { Text(stringResource(R.string.test_sound)) }
         }
     }
 }
@@ -93,20 +95,20 @@ fun DefaultSoundDialog(
     var always by remember { mutableStateOf(currentPlayWhenSilent) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Default sound for $appLabel") },
+        title = { Text(stringResource(R.string.default_sound_for, appLabel)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Plays for any $appLabel notification that none of its rules match.")
-                Text(if (uri == null) "Stay quiet (the app's own sound only)" else "♪ ${name ?: "Sound"}", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.default_sound_desc, appLabel))
+                Text(if (uri == null) stringResource(R.string.stay_quiet_own) else "♪ ${name ?: stringResource(R.string.sound_cap)}", style = MaterialTheme.typography.titleSmall)
                 SoundPickerButtons(uri, locked = !isPro, onUpgrade = onUpgrade) { u, n -> uri = u; name = n }
                 if (uri != null) {
                     PlayWhenSilentSwitch(always, locked = !isPro, onUpgrade = onUpgrade) { always = it }
-                    TextButton(onClick = { uri = null; name = null }, modifier = Modifier.padding(0.dp)) { Text("Stay quiet instead") }
+                    TextButton(onClick = { uri = null; name = null }, modifier = Modifier.padding(0.dp)) { Text(stringResource(R.string.stay_quiet_instead)) }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onSave(uri, name, always) }) { Text("Save") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirmButton = { TextButton(onClick = { onSave(uri, name, always) }) { Text(stringResource(R.string.save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
 
@@ -121,11 +123,11 @@ fun PlayWhenSilentSwitch(checked: Boolean, locked: Boolean = false, onUpgrade: (
     ) {
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Text("Play even on silent", style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(R.string.play_even_silent), style = MaterialTheme.typography.bodyLarge)
                 if (locked) { Spacer(Modifier.width(8.dp)); ProBadge() }
             }
             Text(
-                "Rings on silent, vibrate and Do Not Disturb, at alarm volume",
+                stringResource(R.string.play_even_silent_sub),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

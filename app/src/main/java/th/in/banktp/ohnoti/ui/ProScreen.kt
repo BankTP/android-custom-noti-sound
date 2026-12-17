@@ -1,5 +1,7 @@
 package th.`in`.banktp.ohnoti.ui
 
+import th.`in`.banktp.ohnoti.R
+import androidx.compose.ui.res.stringResource
 import android.app.Activity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -30,10 +32,10 @@ val ProPink = Color(0xFFC2378F)
 private val ProGradient = Brush.linearGradient(listOf(Color(0xFFFF5C8A), ProPink))
 
 private val FEATURES = listOf(
-    "Unlimited apps and rules" to "Free is ${FreeLimits.APPS} apps, ${FreeLimits.RULES_PER_APP} rules each",
-    "Any app keyword rules" to "\"urgent\" or your name, in every app",
-    "Play even on silent" to "For the alerts you can't miss",
-    "Your own sound files" to "Free uses the phone's sounds",
+    R.string.pf_1_t to R.string.pf_1_s,
+    R.string.pf_2_t to R.string.pf_2_s,
+    R.string.pf_3_t to R.string.pf_3_s,
+    R.string.pf_4_t to R.string.pf_4_s,
 )
 
 /** Small "PRO" tag shown next to locked features. */
@@ -63,7 +65,7 @@ fun ProScreen(onDismiss: () -> Unit) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                 Box(Modifier.fillMaxWidth().background(ProGradient).statusBarsPadding()) {
                     IconButton(onClick = onDismiss, modifier = Modifier.align(Alignment.TopStart)) {
-                        Icon(Icons.Default.Close, "Close", tint = Color.White)
+                        Icon(Icons.Default.Close, stringResource(R.string.close), tint = Color.White)
                     }
                     Column(
                         Modifier.fillMaxWidth().padding(top = 40.dp, bottom = 28.dp),
@@ -71,11 +73,13 @@ fun ProScreen(onDismiss: () -> Unit) {
                     ) {
                         Text("Oh!Noti", color = Color.White.copy(alpha = 0.9f))
                         Text("Pro", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
-                        Text("Know every noti by ear", color = Color.White)
+                        Text(stringResource(R.string.pro_tagline), color = Color.White)
                     }
                 }
                 Spacer(Modifier.height(12.dp))
-                FEATURES.forEach { (title, sub) ->
+                FEATURES.forEach { (titleId, subId) ->
+                    val title = stringResource(titleId)
+                    val sub = if (subId == R.string.pf_1_s) stringResource(subId, FreeLimits.APPS, FreeLimits.RULES_PER_APP) else stringResource(subId)
                     Row(Modifier.padding(horizontal = 24.dp, vertical = 10.dp)) {
                         Icon(Icons.Default.Check, null, tint = ProPink)
                         Spacer(Modifier.width(12.dp))
@@ -88,7 +92,7 @@ fun ProScreen(onDismiss: () -> Unit) {
                 Spacer(Modifier.height(16.dp))
                 if (isPro) {
                     Text(
-                        "Pro is unlocked. Thank you!",
+                        stringResource(R.string.pro_unlocked),
                         modifier = Modifier.fillMaxWidth().padding(24.dp),
                         textAlign = TextAlign.Center,
                         color = ProPink, fontWeight = FontWeight.Bold,
@@ -98,16 +102,16 @@ fun ProScreen(onDismiss: () -> Unit) {
                         onClick = { (context as? Activity)?.let(pro::buy) ?: pro.buy(context.findActivity()) },
                         colors = ButtonDefaults.buttonColors(containerColor = ProPink),
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).height(52.dp),
-                    ) { Text(if (price != null) "Unlock Pro · $price" else "Unlock Pro", fontWeight = FontWeight.Bold) }
+                    ) { Text(if (price != null) stringResource(R.string.unlock_pro_price, price!!) else stringResource(R.string.unlock_pro), fontWeight = FontWeight.Bold) }
                     Text(
-                        "One-time purchase. No subscription.",
+                        stringResource(R.string.one_time),
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                         textAlign = TextAlign.Center,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     TextButton(onClick = pro::restore, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                        Text("Restore purchase", color = ProPink)
+                        Text(stringResource(R.string.restore), color = ProPink)
                     }
                     message?.let {
                         Text(
@@ -119,7 +123,7 @@ fun ProScreen(onDismiss: () -> Unit) {
                         )
                     }
                     TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                        Text("Not now", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(R.string.not_now), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 Spacer(Modifier.height(24.dp))
@@ -129,7 +133,7 @@ fun ProScreen(onDismiss: () -> Unit) {
     DisposableEffect(Unit) { onDispose { pro.clearMessage() } }
 }
 
-private tailrec fun android.content.Context.findActivity(): Activity = when (this) {
+internal tailrec fun android.content.Context.findActivity(): Activity = when (this) {
     is Activity -> this
     is android.content.ContextWrapper -> baseContext.findActivity()
     else -> error("No activity")

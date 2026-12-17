@@ -1,5 +1,7 @@
 package th.`in`.banktp.ohnoti.ui
 
+import th.`in`.banktp.ohnoti.R
+import androidx.compose.ui.res.stringResource
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -39,14 +41,14 @@ import th.`in`.banktp.ohnoti.data.RuleStore
 import th.`in`.banktp.ohnoti.service.NotificationLog
 import th.`in`.banktp.ohnoti.service.SoundPlayer
 
-private val FIELD_LABELS = listOf(MatchField.TITLE to "Chat / title", MatchField.TEXT to "Message", MatchField.ANY to "Either")
-private val MODE_LABELS = listOf(MatchMode.CONTAINS to "Contains", MatchMode.EXACT to "Is exactly", MatchMode.REGEX to "Matches regex")
+private val FIELD_LABELS = listOf(MatchField.TITLE to R.string.ed_field_title, MatchField.TEXT to R.string.ed_field_text, MatchField.ANY to R.string.ed_field_any)
+private val MODE_LABELS = listOf(MatchMode.CONTAINS to R.string.mode_contains, MatchMode.EXACT to R.string.mode_exact, MatchMode.REGEX to R.string.mode_regex_long)
 
 @Composable
 private fun AndDivider() {
     Row(verticalAlignment = Alignment.CenterVertically) {
         HorizontalDivider(Modifier.weight(1f))
-        Text("AND", Modifier.padding(horizontal = 10.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.and), Modifier.padding(horizontal = 10.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
         HorizontalDivider(Modifier.weight(1f))
     }
 }
@@ -106,9 +108,9 @@ fun RuleEditorDialog(
             Column(Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
                 // Top bar
                 Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, "Close") }
-                    Text(if (isNew) "New rule" else "Edit rule", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                    Button(onClick = { onSave(rule.copy(label = rule.label?.trim()?.ifEmpty { null })) }, enabled = canSave, modifier = Modifier.padding(end = 8.dp)) { Text("Save") }
+                    IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, stringResource(R.string.close)) }
+                    Text(if (isNew) stringResource(R.string.new_rule) else stringResource(R.string.edit_rule), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                    Button(onClick = { onSave(rule.copy(label = rule.label?.trim()?.ifEmpty { null })) }, enabled = canSave, modifier = Modifier.padding(end = 8.dp)) { Text(stringResource(R.string.save)) }
                 }
 
                 Column(
@@ -125,7 +127,7 @@ fun RuleEditorDialog(
                         Column {
                             Text(app.label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                             Text(
-                                if (isAny) "Checked for every app, before app rules" else if (isNew) "New rule for this app" else "Rule for this app",
+                                if (isAny) stringResource(R.string.ed_any_sub) else if (isNew) stringResource(R.string.ed_new_sub) else stringResource(R.string.ed_rule_sub),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -135,29 +137,29 @@ fun RuleEditorDialog(
                     OutlinedTextField(
                         value = rule.label.orEmpty(),
                         onValueChange = { rule = rule.copy(label = it.ifBlank { null }) },
-                        label = { Text("Label (optional)") },
-                        placeholder = { Text(if (isAny) "e.g. Urgent anywhere" else "e.g. Family group") },
+                        label = { Text(stringResource(R.string.label_optional)) },
+                        placeholder = { Text(if (isAny) stringResource(R.string.label_hint_any) else stringResource(R.string.label_hint)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
 
-                    SectionLabel("When")
+                    SectionLabel(stringResource(R.string.when))
                     conditions.forEachIndexed { i, c ->
                         if (i > 0) AndDivider()
                         Box {
                             OutlinedTextField(
                                 value = c.pattern,
                                 onValueChange = { setCond(i, c.copy(pattern = it)) },
-                                label = { Text("${FIELD_LABELS.first { it.first == c.field }.second} · ${MODE_LABELS.first { it.first == c.mode }.second.lowercase()}") },
-                                placeholder = { Text(if (c.field == MatchField.TEXT) "e.g. @me" else if (isAny) "e.g. urgent, or your name" else "e.g. Family") },
+                                label = { Text("${stringResource(FIELD_LABELS.first { it.first == c.field }.second)} · ${stringResource(MODE_LABELS.first { it.first == c.mode }.second).lowercase()}") },
+                                placeholder = { Text(if (c.field == MatchField.TEXT) stringResource(R.string.ph_text) else if (isAny) stringResource(R.string.ph_any) else stringResource(R.string.ph_title)) },
                                 trailingIcon = {
                                     Row {
-                                        IconButton(onClick = { menuFor = i }) { Icon(Icons.Default.ArrowDropDown, "What to check") }
+                                        IconButton(onClick = { menuFor = i }) { Icon(Icons.Default.ArrowDropDown, stringResource(R.string.what_to_check)) }
                                         if (conditions.size > 1) {
                                             IconButton(onClick = {
                                                 rule = rule.withConditions(conditions.filterIndexed { j, _ -> j != i })
                                                 active = 0
-                                            }) { Icon(Icons.Default.Close, "Remove condition") }
+                                            }) { Icon(Icons.Default.Close, stringResource(R.string.remove_condition)) }
                                         }
                                     }
                                 },
@@ -165,19 +167,19 @@ fun RuleEditorDialog(
                                 modifier = Modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) active = i },
                             )
                             DropdownMenu(expanded = menuFor == i, onDismissRequest = { menuFor = null }) {
-                                Text("Check", Modifier.padding(horizontal = 12.dp, vertical = 4.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                                Text(stringResource(R.string.check), Modifier.padding(horizontal = 12.dp, vertical = 4.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                                 FIELD_LABELS.forEach { (f, l) ->
                                     DropdownMenuItem(
-                                        text = { Text(l) },
+                                        text = { Text(stringResource(l)) },
                                         leadingIcon = { if (c.field == f) Icon(Icons.Default.Check, null) },
                                         onClick = { setCond(i, c.copy(field = f)); active = i; menuFor = null },
                                     )
                                 }
                                 HorizontalDivider()
-                                Text("How", Modifier.padding(horizontal = 12.dp, vertical = 4.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                                Text(stringResource(R.string.how), Modifier.padding(horizontal = 12.dp, vertical = 4.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                                 MODE_LABELS.forEach { (m, l) ->
                                     DropdownMenuItem(
-                                        text = { Text(l) },
+                                        text = { Text(stringResource(l)) },
                                         leadingIcon = { if (c.mode == m) Icon(Icons.Default.Check, null) },
                                         onClick = { setCond(i, c.copy(mode = m)); menuFor = null },
                                     )
@@ -189,7 +191,7 @@ fun RuleEditorDialog(
                         val f = if (conditions.any { it.field == MatchField.TEXT }) MatchField.TITLE else MatchField.TEXT
                         rule = rule.withConditions(conditions + Condition(field = f))
                         active = conditions.size
-                    }) { Text("＋ And also…") }
+                    }) { Text(stringResource(R.string.and_also)) }
 
                     if (recent.isEmpty()) {
                         // Nothing seen yet: explain where suggestions come from, offer to watch the app.
@@ -198,18 +200,18 @@ fun RuleEditorDialog(
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             Text(
-                                if (isAny) "No recent messages yet." else "No recent ${app.label} messages yet.",
+                                if (isAny) stringResource(R.string.no_recent_any) else stringResource(R.string.no_recent_app, app.label),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             if (!isAny && !watched) {
-                                OutlinedButton(onClick = { store.addWatchedApp(rule.packageName) }) { Text("Watch ${app.label} for suggestions") }
+                                OutlinedButton(onClick = { store.addWatchedApp(rule.packageName) }) { Text(stringResource(R.string.watch_for_suggestions, app.label)) }
                             }
                         }
                     } else {
                         if (suggestions.isNotEmpty()) {
                             Text(
-                                if (activeCond.field == MatchField.TEXT) "Recent messages from ${app.label}, tap to use:" else "Recent from ${app.label}, tap to use:",
+                                if (activeCond.field == MatchField.TEXT) stringResource(R.string.recent_messages_from, app.label) else stringResource(R.string.recent_from, app.label),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -226,9 +228,9 @@ fun RuleEditorDialog(
 
                         // Live check against recent notifications
                         val (checkText, good) = when {
-                            conditions.all { it.pattern.isBlank() } && !isAny -> "Matches every ${app.label} notification." to true
-                            matchCount > 0 -> "✓ Matches $matchCount of the last ${recent.size} ${app.label} notifications" to true
-                            else -> "Matches none of the last ${recent.size} ${app.label} notifications" to false
+                            conditions.all { it.pattern.isBlank() } && !isAny -> stringResource(R.string.matches_every, app.label) to true
+                            matchCount > 0 -> stringResource(R.string.matches_n, matchCount, recent.size, app.label) to true
+                            else -> stringResource(R.string.matches_none, recent.size, app.label) to false
                         }
                         Text(
                             checkText,
@@ -241,7 +243,7 @@ fun RuleEditorDialog(
 
                     }
 
-                    SectionLabel("Play")
+                    SectionLabel(stringResource(R.string.play))
                     Row(
                         Modifier.fillMaxWidth().clip16().background(MaterialTheme.colorScheme.surfaceVariant).padding(10.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -250,18 +252,18 @@ fun RuleEditorDialog(
                             onClick = { rule.soundUri?.let { SoundPlayer.play(context, Uri.parse(it)) } },
                             enabled = rule.soundUri != null,
                             shape = CircleShape,
-                        ) { Icon(Icons.Default.PlayArrow, "Play") }
+                        ) { Icon(Icons.Default.PlayArrow, stringResource(R.string.play)) }
                         Spacer(Modifier.width(12.dp))
                         Text(
-                            rule.soundName ?: "No sound chosen yet",
+                            rule.soundName ?: stringResource(R.string.no_sound_yet),
                             style = MaterialTheme.typography.bodyLarge,
                             maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OutlinedButton(onClick = pickers.pickPhoneSound, modifier = Modifier.weight(1f).height(56.dp)) { Text("🔔  Phone sounds") }
+                        OutlinedButton(onClick = pickers.pickPhoneSound, modifier = Modifier.weight(1f).height(56.dp)) { Text(stringResource(R.string.phone_sounds_btn)) }
                         OutlinedButton(onClick = if (isPro) pickers.pickAudioFile else onUpgrade, modifier = Modifier.weight(1f).height(56.dp)) {
-                            Text("📁  My audio files")
+                            Text(stringResource(R.string.my_audio_btn))
                             if (!isPro) { Spacer(Modifier.width(6.dp)); ProBadge() }
                         }
                     }
@@ -273,12 +275,12 @@ fun RuleEditorDialog(
                         Modifier.fillMaxWidth().clickable { showMore = !showMore }.padding(vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text("More options", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                        Text(stringResource(R.string.more_options), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                         Icon(if (showMore) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown, null)
                     }
                     if (showMore) {
-                        OptionSwitch("Match upper/lower case exactly", !rule.ignoreCase) { rule = rule.copy(ignoreCase = !it) }
-                        OptionSwitch("Rule is on", rule.enabled) { rule = rule.copy(enabled = it) }
+                        OptionSwitch(stringResource(R.string.match_case), !rule.ignoreCase) { rule = rule.copy(ignoreCase = !it) }
+                        OptionSwitch(stringResource(R.string.rule_on), rule.enabled) { rule = rule.copy(enabled = it) }
                     }
                     if (!isNew) {
                         Button(
@@ -288,7 +290,7 @@ fun RuleEditorDialog(
                                 containerColor = MaterialTheme.colorScheme.error,
                                 contentColor = MaterialTheme.colorScheme.onError,
                             ),
-                        ) { Text("Delete rule") }
+                        ) { Text(stringResource(R.string.delete_rule)) }
                     }
                     Spacer(Modifier.height(24.dp))
                 }
@@ -299,13 +301,13 @@ fun RuleEditorDialog(
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text("Delete this rule?") },
+            title = { Text(stringResource(R.string.delete_rule_q)) },
             confirmButton = {
                 TextButton(onClick = { confirmDelete = false; onDelete() }) {
-                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
                 }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 }

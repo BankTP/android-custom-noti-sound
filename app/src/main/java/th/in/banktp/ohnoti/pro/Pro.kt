@@ -1,5 +1,7 @@
 package th.`in`.banktp.ohnoti.pro
 
+import th.`in`.banktp.ohnoti.R
+import th.`in`.banktp.ohnoti.Lang
 import android.app.Activity
 import android.content.Context
 import android.util.Log
@@ -104,7 +106,7 @@ class Pro private constructor(context: Context) : PurchasesUpdatedListener {
     fun buy(activity: Activity) {
         val pd = details
         if (pd == null) {
-            _message.value = "Google Play isn't available. Install Oh!Noti from the Play Store to buy Pro."
+            _message.value = Lang.wrap(appContext).getString(R.string.pro_no_play)
             refresh()
             return
         }
@@ -120,7 +122,7 @@ class Pro private constructor(context: Context) : PurchasesUpdatedListener {
             BillingClient.BillingResponseCode.OK -> handle(purchases.orEmpty(), fromRestore = false)
             BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> restore()
             BillingClient.BillingResponseCode.USER_CANCELED -> {}
-            else -> _message.value = "Purchase didn't go through: ${result.debugMessage}"
+            else -> _message.value = Lang.wrap(appContext).getString(R.string.pro_failed, result.debugMessage)
         }
     }
 
@@ -133,7 +135,7 @@ class Pro private constructor(context: Context) : PurchasesUpdatedListener {
             client.acknowledgePurchase(AcknowledgePurchaseParams.newBuilder().setPurchaseToken(p.purchaseToken).build()) {}
         }
         if (pro.any { it.purchaseState == Purchase.PurchaseState.PENDING }) {
-            _message.value = "Payment pending. Pro unlocks when it completes."
+            _message.value = Lang.wrap(appContext).getString(R.string.pro_pending)
         }
         // A restore that finds nothing turns Pro off (e.g. refunded); a purchase update only turns it on.
         if (owned || fromRestore) setPurchased(owned)

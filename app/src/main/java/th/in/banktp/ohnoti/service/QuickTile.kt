@@ -1,5 +1,6 @@
 package th.`in`.banktp.ohnoti.service
 
+import th.`in`.banktp.ohnoti.Lang
 import android.content.ComponentName
 import android.content.Context
 import android.graphics.drawable.Icon
@@ -49,9 +50,9 @@ class QuickTile : TileService() {
         tile.state = if (access && on) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
         if (Build.VERSION.SDK_INT >= 29) {
             tile.subtitle = when {
-                !access -> "No access"
-                on -> "Listening"
-                else -> "Paused"
+                !access -> Lang.wrap(this).getString(R.string.no_access)
+                on -> Lang.wrap(this).getString(R.string.listening)
+                else -> Lang.wrap(this).getString(R.string.paused)
             }
         }
         tile.updateTile()

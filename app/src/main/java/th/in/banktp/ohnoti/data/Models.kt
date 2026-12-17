@@ -1,20 +1,22 @@
 package th.`in`.banktp.ohnoti.data
 
+import th.`in`.banktp.ohnoti.R
+import androidx.annotation.StringRes
 import org.json.JSONObject
 import java.util.UUID
 
 /** Which part of the notification a rule looks at. */
-enum class MatchField(val label: String) {
-    TITLE("Title (chat room / sender)"),
-    TEXT("Message text"),
-    ANY("Title or text"),
+enum class MatchField(@StringRes val label: Int) {
+    TITLE(R.string.field_title),
+    TEXT(R.string.field_text),
+    ANY(R.string.field_any),
 }
 
 /** How the rule's pattern is compared. */
-enum class MatchMode(val label: String) {
-    CONTAINS("Contains"),
-    EXACT("Is exactly"),
-    REGEX("Regex"),
+enum class MatchMode(@StringRes val label: Int) {
+    CONTAINS(R.string.mode_contains),
+    EXACT(R.string.mode_exact),
+    REGEX(R.string.mode_regex),
 }
 
 /** One check on a notification. A rule's conditions must all match (AND). */

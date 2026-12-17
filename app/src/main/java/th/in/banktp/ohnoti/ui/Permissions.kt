@@ -1,5 +1,8 @@
 package th.`in`.banktp.ohnoti.ui
 
+import th.`in`.banktp.ohnoti.R
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.stringResource
 import android.content.Context
 import android.os.Build
 import androidx.compose.foundation.clickable
@@ -21,29 +24,29 @@ import androidx.compose.ui.unit.dp
  * Every permission the app needs, with its how-to steps in one place.
  * Banners on the tabs and rows in Settings all open the same [PermissionGuideDialog].
  */
-enum class Perm(val banner: String, val title: String, val why: String) {
+enum class Perm(@StringRes val banner: Int, @StringRes val title: Int, @StringRes val why: Int) {
     NOTIFICATION_ACCESS(
-        banner = "Notification access needed",
-        title = "Let Oh!Noti read notifications",
-        why = "Needed so the app can see new notifications and play your sounds.",
+        banner = R.string.perm_notif_banner,
+        title = R.string.perm_notif_title,
+        why = R.string.perm_notif_why,
     ),
     BATTERY(
-        banner = "Background running not allowed",
-        title = "Let Oh!Noti run in the background",
-        why = "Some phones stop background apps to save battery, and then sounds are missed.",
+        banner = R.string.perm_bat_banner,
+        title = R.string.perm_bat_title,
+        why = R.string.perm_bat_why,
     );
 
-    fun steps(): List<String> = when (this) {
+    fun steps(): List<Int> = when (this) {
         NOTIFICATION_ACCESS -> listOf(
-            "Tap Open settings.",
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) "Turn on \"Allow notification access\"."
-            else "Find Oh!Noti in the list and turn it on.",
-            "Tap Allow on the warning, then come back here.",
+            R.string.step_open_settings,
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) R.string.step_allow_notif_access
+            else R.string.step_find_in_list,
+            R.string.step_allow_warning,
         )
         BATTERY -> listOf(
-            "Tap Open settings.",
-            "Tap Allow on the popup, then come back here.",
-            "On Xiaomi, Oppo, Vivo or Samsung, also set Battery to \"Unrestricted\" in App info.",
+            R.string.step_open_settings,
+            R.string.step_allow_popup,
+            R.string.step_unrestricted,
         )
     }
 
@@ -51,14 +54,14 @@ enum class Perm(val banner: String, val title: String, val why: String) {
     fun troubleshoot(): Troubleshoot? = when (this) {
         // Android 13+ greys out the switch for apps installed outside the Play Store.
         NOTIFICATION_ACCESS -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) Troubleshoot(
-            title = "Switch greyed out or says \"Restricted setting\"?",
+            title = R.string.ts_title,
             steps = listOf(
-                "Tap Open App info.",
-                "Tap ⋮ in the top right corner.",
-                "Tap \"Allow restricted settings\" and confirm.",
-                "Come back and tap Open settings again.",
+                R.string.ts_1,
+                R.string.ts_2,
+                R.string.ts_3,
+                R.string.ts_4,
             ),
-            button = "Open App info",
+            button = R.string.open_app_info,
             open = SystemHelpers::openOwnAppInfo,
         ) else null
         BATTERY -> null
@@ -78,9 +81,9 @@ enum class Perm(val banner: String, val title: String, val why: String) {
 }
 
 data class Troubleshoot(
-    val title: String,
-    val steps: List<String>,
-    val button: String,
+    @StringRes val title: Int,
+    val steps: List<Int>,
+    @StringRes val button: Int,
     val open: (Context) -> Unit,
 )
 
@@ -97,8 +100,8 @@ fun PermissionBanners(missing: List<Perm>, onOpen: (Perm) -> Unit) {
                 Row(Modifier.padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Warning, null, tint = MaterialTheme.colorScheme.error)
                     Spacer(Modifier.width(10.dp))
-                    Text(perm.banner, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                    TextButton(onClick = { onOpen(perm) }) { Text("Fix") }
+                    Text(stringResource(perm.banner), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                    TextButton(onClick = { onOpen(perm) }) { Text(stringResource(R.string.fix)) }
                 }
             }
         }
@@ -113,33 +116,33 @@ fun PermissionGuideDialog(perm: Perm, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Default.Warning, null) },
-        title = { Text(perm.title) },
+        title = { Text(stringResource(perm.title)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(perm.why)
+                Text(stringResource(perm.why))
                 StepList(perm.steps())
                 if (extra != null) {
                     HorizontalDivider(Modifier.padding(vertical = 4.dp))
-                    Text(extra.title, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(extra.title), fontWeight = FontWeight.SemiBold)
                     StepList(extra.steps)
-                    OutlinedButton(onClick = { extra.open(context) }) { Text(extra.button) }
+                    OutlinedButton(onClick = { extra.open(context) }) { Text(stringResource(extra.button)) }
                 }
             }
         },
         confirmButton = {
-            Button(onClick = { onDismiss(); perm.openSettings(context) }) { Text("Open settings") }
+            Button(onClick = { onDismiss(); perm.openSettings(context) }) { Text(stringResource(R.string.open_settings)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Not now") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.not_now)) } },
     )
 }
 
 @Composable
-private fun StepList(steps: List<String>) {
+private fun StepList(steps: List<Int>) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         steps.forEachIndexed { i, step ->
             Row {
                 Text("${i + 1}.", Modifier.width(22.dp), style = MaterialTheme.typography.bodyMedium)
-                Text(step, style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(step), style = MaterialTheme.typography.bodyMedium)
             }
         }
     }

@@ -1,5 +1,8 @@
 package th.`in`.banktp.ohnoti.ui
 
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -28,6 +31,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import android.Manifest
 import android.os.Build
 import th.`in`.banktp.ohnoti.R
+import th.`in`.banktp.ohnoti.Lang
 import th.`in`.banktp.ohnoti.BuildConfig
 import th.`in`.banktp.ohnoti.pro.FreeLimits
 import th.`in`.banktp.ohnoti.pro.Pro
@@ -56,10 +60,10 @@ import th.`in`.banktp.ohnoti.service.NotificationLog
 import java.text.DateFormat
 import java.util.Date
 
-private enum class Tab(val label: String, val icon: ImageVector) {
-    RULES("Rules", Icons.Default.List),
-    NOTIFICATIONS("Watch", Icons.Default.Notifications),
-    SETTINGS("Settings", Icons.Default.Settings),
+private enum class Tab(@StringRes val label: Int, val icon: ImageVector) {
+    RULES(R.string.tab_rules, Icons.Default.List),
+    NOTIFICATIONS(R.string.tab_watch, Icons.Default.Notifications),
+    SETTINGS(R.string.tab_settings, Icons.Default.Settings),
 }
 
 @Composable
@@ -118,14 +122,14 @@ private fun MainScreen() {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(painterResource(R.drawable.ic_title_bubble), null, tint = Color.Unspecified)
                         Spacer(Modifier.width(12.dp))
-                        Text(if (tab == Tab.RULES) "Oh!Noti" else tab.label, fontWeight = FontWeight.SemiBold)
+                        Text(if (tab == Tab.RULES) "Oh!Noti" else stringResource(tab.label), fontWeight = FontWeight.SemiBold)
                     }
                 },
                 actions = {
                     if (tab == Tab.RULES) {
                         // Global on/off for all custom sounds.
                         Text(
-                            if (enabled) "On" else "Off",
+                            if (enabled) stringResource(R.string.on) else stringResource(R.string.off),
                             style = MaterialTheme.typography.labelLarge,
                             color = Color.White.copy(alpha = if (enabled) 1f else 0.75f),
                         )
@@ -146,7 +150,7 @@ private fun MainScreen() {
                     } else if (!enabled) {
                         AssistChip(
                             onClick = { store.setEnabled(true) },
-                            label = { Text("Paused · tap to resume", color = Color.White) },
+                            label = { Text(stringResource(R.string.paused_tap_resume), color = Color.White) },
                             border = BorderStroke(1.dp, Color.White.copy(alpha = 0.8f)),
                         )
                         Spacer(Modifier.width(12.dp))
@@ -165,7 +169,7 @@ private fun MainScreen() {
                                 if (t == Tab.SETTINGS && (!hasAccess || !batteryOk)) Badge()
                             }) { Icon(t.icon, null) }
                         },
-                        label = { Text(t.label) },
+                        label = { Text(stringResource(t.label)) },
                     )
                 }
             }
@@ -175,7 +179,7 @@ private fun MainScreen() {
                 ExtendedFloatingActionButton(
                     onClick = { if (canAddApp) addingApp = true else showPro = true },
                     icon = { if (canAddApp) Icon(Icons.Default.Add, null) else Icon(Icons.Default.Lock, "Pro") },
-                    text = { Text("Add app") },
+                    text = { Text(stringResource(R.string.add_app)) },
                 )
             }
         },
@@ -306,17 +310,17 @@ private fun RulesTab(
         if (!isPro) item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "Free: ${appCount.coerceAtMost(FreeLimits.APPS)} of ${FreeLimits.APPS} apps",
+                    stringResource(R.string.free_apps_count, appCount.coerceAtMost(FreeLimits.APPS), FreeLimits.APPS),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(onClick = onUpgrade) { Text("Get Pro ›", color = ProPink) }
+                TextButton(onClick = onUpgrade) { Text(stringResource(R.string.get_pro), color = ProPink) }
             }
         }
         if (apps.size == 1) item {
             Text(
-                "Tap Add app to start, for example LINE or your calendar. You can also tap a message in the Watch tab to make a rule for it.",
+                stringResource(R.string.rules_empty_hint),
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
@@ -345,17 +349,17 @@ private fun RulesTab(
         var alsoWatch by remember(app.packageName) { mutableStateOf(true) }
         AlertDialog(
             onDismissRequest = { removing = null },
-            title = { Text("Remove ${app.label}?") },
+            title = { Text(stringResource(R.string.remove_app_title, app.label)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(if (count == 0) "It is removed from Rules." else "Its $count rule(s) and default sound will be deleted.")
+                    Text(if (count == 0) stringResource(R.string.remove_app_no_rules) else stringResource(R.string.remove_app_with_rules, count))
                     if (isWatched) {
                         Row(
                             Modifier.fillMaxWidth().clickable { alsoWatch = !alsoWatch },
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Checkbox(checked = alsoWatch, onCheckedChange = { alsoWatch = it })
-                            Text("Also remove from Watch")
+                            Text(stringResource(R.string.also_remove_watch))
                         }
                     }
                 }
@@ -366,36 +370,34 @@ private fun RulesTab(
                     if (isWatched && alsoWatch) store.removeWatchedApp(app.packageName)
                     removing = null
                 }) {
-                    Text("Remove", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.remove), color = MaterialTheme.colorScheme.error)
                 }
             },
-            dismissButton = { TextButton(onClick = { removing = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { removing = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 }
 
 private val HOW_TO = listOf(
-    "Get ready" to "Grant notification access when asked (Settings > Permissions shows the status).",
-    "Add an app" to "In Rules, tap Add app, then Add rule inside its card.",
-    "Make a rule" to "Pick what to check (chat / title or message), type the name or word, choose a sound.",
-    "Order" to "Any app rules are checked first, then the app's rules top to bottom. Hold ≡ and drag to reorder. First match plays.",
-    "Everything else" to "Optional sound for that app's notifications no rule matches.",
-    "Watch" to "Watch an app to see its recent notifications. Tap one to make a rule for it.",
-    "Hear only yours" to "In Watch, tap Mute its sound and silence the app's own notifications.",
-    "Is it working?" to "Check the status line at the top of Rules, or add the Oh!Noti Quick Settings tile.",
+    R.string.howto_1_t to R.string.howto_1_b, R.string.howto_2_t to R.string.howto_2_b,
+    R.string.howto_3_t to R.string.howto_3_b, R.string.howto_4_t to R.string.howto_4_b,
+    R.string.howto_5_t to R.string.howto_5_b, R.string.howto_6_t to R.string.howto_6_b,
+    R.string.howto_7_t to R.string.howto_7_b, R.string.howto_8_t to R.string.howto_8_b,
 )
 
 @Composable
 private fun HowToUseDialog(onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("How to use Oh!Noti") },
+        title = { Text(stringResource(R.string.howto_title)) },
         text = {
             Column(
                 Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                HOW_TO.forEachIndexed { i, (title, body) ->
+                HOW_TO.forEachIndexed { i, (tId, bId) ->
+                    val title = stringResource(tId)
+                    val body = stringResource(bId)
                     Row {
                         Text("${i + 1}.", Modifier.width(24.dp), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                         Column {
@@ -406,7 +408,7 @@ private fun HowToUseDialog(onDismiss: () -> Unit) {
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Got it") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.got_it)) } },
     )
 }
 
@@ -421,13 +423,13 @@ private fun ListeningStatus(store: RuleStore, hasAccess: Boolean, onGuide: (Perm
     LaunchedEffect(Unit) {
         while (true) { kotlinx.coroutines.delay(30_000); now = System.currentTimeMillis() }
     }
-    val heard = if (lastHeard == 0L) "nothing heard yet" else "last heard ${ago(now - lastHeard)}"
+    val heard = if (lastHeard == 0L) stringResource(R.string.heard_nothing) else stringResource(R.string.heard_last, ago(now - lastHeard))
     val green = Color(0xFF1E9E55)
     val (color, text) = when {
-        !hasAccess -> MaterialTheme.colorScheme.error to "Not listening: notification access is off"
-        !enabled -> MaterialTheme.colorScheme.outline to "Paused · $heard"
-        !connected -> Color(0xFFE0A100) to "Starting up… · $heard"
-        else -> green to "Listening · $heard"
+        !hasAccess -> MaterialTheme.colorScheme.error to stringResource(R.string.status_no_access)
+        !enabled -> MaterialTheme.colorScheme.outline to stringResource(R.string.status_paused, heard)
+        !connected -> Color(0xFFE0A100) to stringResource(R.string.status_starting, heard)
+        else -> green to stringResource(R.string.status_listening, heard)
     }
     Row(
         Modifier.fillMaxWidth()
@@ -440,17 +442,18 @@ private fun ListeningStatus(store: RuleStore, hasAccess: Boolean, onGuide: (Perm
         Box(Modifier.size(10.dp).clip(CircleShape).background(color))
         Spacer(Modifier.width(10.dp))
         Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
-        if (!hasAccess) Text("Fix", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.error)
+        if (!hasAccess) Text(stringResource(R.string.fix), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.error)
     }
 }
 
+@Composable
 private fun ago(ms: Long): String {
     val s = (ms / 1000).coerceAtLeast(0)
     return when {
-        s < 60 -> "just now"
-        s < 3600 -> "${s / 60} min ago"
-        s < 86_400 -> "${s / 3600} h ago"
-        else -> "${s / 86_400} d ago"
+        s < 60 -> stringResource(R.string.ago_now)
+        s < 3600 -> stringResource(R.string.ago_min, (s / 60).toInt())
+        s < 86_400 -> stringResource(R.string.ago_h, (s / 3600).toInt())
+        else -> stringResource(R.string.ago_d, (s / 86_400).toInt())
     }
 }
 
@@ -484,9 +487,9 @@ private fun AppGroupCard(
                         Text(app.label, style = MaterialTheme.typography.titleMedium)
                         Spacer(Modifier.width(8.dp)); ProBadge()
                     }
-                    Text("Keyword rules for every app", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.any_app_sub), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Icon(Icons.Default.Lock, "Pro only")
+                Icon(Icons.Default.Lock, stringResource(R.string.pro_only))
             }
         }
         return
@@ -503,13 +506,13 @@ private fun AppGroupCard(
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(app.label, style = MaterialTheme.typography.titleMedium)
-                    val count = if (ruleLimit != null && !isAny) "${rules.size} of $ruleLimit rules"
-                        else "${rules.size} rule${if (rules.size == 1) "" else "s"}"
+                    val count = if (ruleLimit != null && !isAny) stringResource(R.string.rules_of_limit, rules.size, ruleLimit)
+                        else pluralStringResource(R.plurals.rules_count, rules.size, rules.size)
                     Text(
                         when {
-                            isAny && rules.isEmpty() -> "Keyword rules for every app"
-                            isAny -> "$count for every app"
-                            settings.defaultSoundUri != null -> "$count · else ♪ ${settings.defaultSoundName ?: "sound"}"
+                            isAny && rules.isEmpty() -> stringResource(R.string.any_app_sub)
+                            isAny -> stringResource(R.string.count_every_app, count)
+                            settings.defaultSoundUri != null -> stringResource(R.string.count_else, count, settings.defaultSoundName ?: stringResource(R.string.sound_generic))
                             else -> count
                         },
                         style = MaterialTheme.typography.bodySmall,
@@ -519,7 +522,7 @@ private fun AppGroupCard(
                 }
                 Icon(
                     if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
-                    if (expanded) "Collapse" else "Expand",
+                    if (expanded) stringResource(R.string.collapse) else stringResource(R.string.expand),
                 )
                 Spacer(Modifier.width(4.dp))
                 Switch(checked = settings.enabled, onCheckedChange = onToggleApp)
@@ -568,14 +571,14 @@ private fun AppGroupCard(
                     ) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                "Everything else: " + if (settings.defaultSoundUri == null) "stay quiet" else "♪ ${settings.defaultSoundName ?: "sound"}" + if (settings.defaultPlayWhenSilent) " · 🔔 even on silent" else "",
+                                (if (settings.defaultSoundUri == null) stringResource(R.string.everything_else_quiet) else stringResource(R.string.everything_else_sound, settings.defaultSoundName ?: stringResource(R.string.sound_generic)) + if (settings.defaultPlayWhenSilent) stringResource(R.string.even_on_silent_suffix) else ""),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f),
                             )
                             Icon(
-                                Icons.Default.KeyboardArrowRight, "Change default sound",
+                                Icons.Default.KeyboardArrowRight, stringResource(R.string.change_default_sound),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(20.dp),
                             )
@@ -584,12 +587,12 @@ private fun AppGroupCard(
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = if (canAdd) onAddRule else onUpgrade) {
-                        Icon(if (canAdd) Icons.Default.Add else Icons.Default.Lock, null); Spacer(Modifier.width(6.dp)); Text("Add rule")
+                        Icon(if (canAdd) Icons.Default.Add else Icons.Default.Lock, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.add_rule))
                         if (!canAdd) { Spacer(Modifier.width(6.dp)); ProBadge() }
                     }
                     Spacer(Modifier.weight(1f))
                     if (!isAny) TextButton(onClick = onRemove) {
-                        Text("Remove app", color = MaterialTheme.colorScheme.error)
+                        Text(stringResource(R.string.remove_app), color = MaterialTheme.colorScheme.error)
                     }
                 }
             }
@@ -617,7 +620,7 @@ private fun NotificationsTab(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (missing.isNotEmpty()) item { PermissionBanners(missing, onGuide) }
-        item { SectionHeader("Watched apps", "New notifications from these apps appear below.") }
+        item { SectionHeader(stringResource(R.string.watched_apps), stringResource(R.string.watched_apps_sub)) }
         items(watched.toList().sorted(), key = { "app:$it" }) { pkg ->
             WatchedAppRow(
                 SystemHelpers.appEntry(context, pkg),
@@ -627,22 +630,22 @@ private fun NotificationsTab(
         }
         item {
             OutlinedButton(onClick = { showAppPicker = true }) {
-                Icon(Icons.Default.Add, null); Spacer(Modifier.width(8.dp)); Text("Watch an app")
+                Icon(Icons.Default.Add, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.watch_an_app))
             }
         }
 
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) {
-                    SectionHeader("Recent notifications", "Tap one to make a rule for that chat.")
+                    SectionHeader(stringResource(R.string.recent_notis), stringResource(R.string.recent_notis_sub))
                 }
-                if (log.isNotEmpty()) TextButton(onClick = NotificationLog::clear) { Text("Clear") }
+                if (log.isNotEmpty()) TextButton(onClick = NotificationLog::clear) { Text(stringResource(R.string.clear)) }
             }
         }
         if (log.isEmpty()) item {
             Text(
-                if (watched.isEmpty()) "Watch an app first, then send yourself a message in it."
-                else "Nothing yet. New notifications from watched apps will show here.",
+                if (watched.isEmpty()) stringResource(R.string.watch_empty_none)
+                else stringResource(R.string.watch_empty),
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
@@ -660,9 +663,9 @@ private fun NotificationsTab(
                         Text(entry.info.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Text(
                             when {
-                                entry.soundName == null -> "No rule matched"
-                                entry.viaDefault -> "Default sound: ${entry.soundName}"
-                                else -> "Matched${rules.firstOrNull { it.id == entry.matchedRuleId }?.label?.let { " \"$it\"" } ?: ""}: ${entry.soundName}"
+                                entry.soundName == null -> stringResource(R.string.no_rule_matched)
+                                entry.viaDefault -> stringResource(R.string.default_sound_x, entry.soundName)
+                                else -> rules.firstOrNull { it.id == entry.matchedRuleId }?.label?.let { stringResource(R.string.matched_label_x, it, entry.soundName) } ?: stringResource(R.string.matched_x, entry.soundName)
                             },
                             style = MaterialTheme.typography.labelSmall,
                             color = if (entry.soundName != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
@@ -682,7 +685,7 @@ private fun NotificationsTab(
 
 // --------------------------------------------------------------- Settings tab
 
-private val COOLDOWNS = listOf(0 to "Off", 5 to "5 s", 15 to "15 s", 30 to "30 s", 60 to "1 min")
+private val COOLDOWNS = listOf(0, 5, 15, 30, 60)
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -701,25 +704,25 @@ private fun SettingsTab(store: RuleStore, hasAccess: Boolean, batteryOk: Boolean
     }
 
     LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
-        item { SettingsHeader("General") }
+        item { SettingsHeader(stringResource(R.string.s_general)) }
         item {
-            SwitchRow("Play custom sounds", "Turn off to pause Oh!Noti without deleting rules.", enabled, store::setEnabled)
+            SwitchRow(stringResource(R.string.play_custom), stringResource(R.string.play_custom_sub), enabled, store::setEnabled)
         }
         item {
             SwitchRow(
-                "Stay quiet on silent or vibrate",
-                if (respectSilent) "Sounds follow your ringer mode."
-                else "Sounds play even when the phone is on silent, using alarm volume.",
+                stringResource(R.string.quiet_silent),
+                if (respectSilent) stringResource(R.string.quiet_silent_on)
+                else stringResource(R.string.quiet_silent_off),
                 respectSilent, store::setRespectSilent,
             )
         }
         item {
-            SwitchRow("Stay quiet during Do Not Disturb", null, respectDnd, store::setRespectDnd)
+            SwitchRow(stringResource(R.string.quiet_dnd), null, respectDnd, store::setRespectDnd)
         }
         item {
             SwitchRow(
-                "Show running notification",
-                "Keeps a quiet notification in the shade showing Oh!Noti is listening.",
+                stringResource(R.string.show_running),
+                stringResource(R.string.show_running_sub),
                 showStatus,
             ) { on ->
                 if (on && !StatusNotification.canPost(context) && Build.VERSION.SDK_INT >= 33) {
@@ -729,27 +732,28 @@ private fun SettingsTab(store: RuleStore, hasAccess: Boolean, batteryOk: Boolean
         }
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                Text("Busy chat cooldown", style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(R.string.cooldown), style = MaterialTheme.typography.bodyLarge)
                 Text(
-                    "Play at most once per chat in this time, so busy group chats don't keep ringing.",
+                    stringResource(R.string.cooldown_sub),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(8.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    COOLDOWNS.forEach { (sec, label) ->
+                    COOLDOWNS.forEach { sec ->
+                        val label = when (sec) { 0 -> stringResource(R.string.off); 60 -> stringResource(R.string.min_1); else -> stringResource(R.string.sec_n, sec) }
                         FilterChip(selected = cooldown == sec, onClick = { store.setCooldownSec(sec) }, label = { Text(label) })
                     }
                 }
             }
         }
 
-        item { SettingsHeader("Appearance") }
+        item { SettingsHeader(stringResource(R.string.s_appearance)) }
         item {
             val themeMode by store.themeMode.collectAsStateWithLifecycle()
-            val options = listOf("system" to "System", "light" to "Light", "dark" to "Dark")
+            val options = listOf("system" to stringResource(R.string.theme_system), "light" to stringResource(R.string.theme_light), "dark" to stringResource(R.string.theme_dark))
             Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                Text("Theme", style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(R.string.theme), style = MaterialTheme.typography.bodyLarge)
                 Spacer(Modifier.height(8.dp))
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                     options.forEachIndexed { i, (value, label) ->
@@ -763,58 +767,83 @@ private fun SettingsTab(store: RuleStore, hasAccess: Boolean, batteryOk: Boolean
             }
         }
 
-        item { SettingsHeader("Permissions") }
+        item {
+            // Language: follow the phone, or force English / Thai. The screen reloads to apply it.
+            val current = remember { Lang.get(context) }
+            val options = listOf(Lang.SYSTEM to stringResource(R.string.lang_system), "en" to stringResource(R.string.lang_en), "th" to stringResource(R.string.lang_th))
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                Text(stringResource(R.string.language), style = MaterialTheme.typography.bodyLarge)
+                Spacer(Modifier.height(8.dp))
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    options.forEachIndexed { i, (value, label) ->
+                        SegmentedButton(
+                            selected = current == value,
+                            onClick = {
+                                if (value != current) {
+                                    Lang.set(context, value)
+                                    if (value == Lang.SYSTEM) java.util.Locale.setDefault(android.content.res.Resources.getSystem().configuration.locales[0])
+                                    context.findActivity().recreate()
+                                }
+                            },
+                            shape = SegmentedButtonDefaults.itemShape(i, options.size),
+                        ) { Text(label) }
+                    }
+                }
+            }
+        }
+
+        item { SettingsHeader(stringResource(R.string.s_permissions)) }
         item {
             StatusRow(
-                "Notification access",
-                if (hasAccess) "Granted" else "Not granted. Tap to see how to fix it.",
+                stringResource(R.string.perm_notif),
+                if (hasAccess) stringResource(R.string.granted) else stringResource(R.string.not_granted),
                 ok = hasAccess,
             ) { if (hasAccess) Perm.NOTIFICATION_ACCESS.openSettings(context) else onGuide(Perm.NOTIFICATION_ACCESS) }
         }
         item {
             StatusRow(
-                "Run in background",
-                if (batteryOk) "Allowed" else "Not allowed. Tap to see how to fix it.",
+                stringResource(R.string.perm_bg),
+                if (batteryOk) stringResource(R.string.allowed) else stringResource(R.string.not_allowed),
                 ok = batteryOk,
             ) { if (batteryOk) Perm.BATTERY.openSettings(context) else onGuide(Perm.BATTERY) }
         }
 
-        item { SettingsHeader("Oh!Noti Pro") }
+        item { SettingsHeader(stringResource(R.string.s_pro)) }
         item {
             val pro = remember { Pro.get(context) }
             val isPro by pro.isPro.collectAsStateWithLifecycle()
             ListItem(
                 modifier = Modifier.clickable(onClick = onUpgrade),
-                headlineContent = { Text(if (isPro) "Pro ✓  Thank you!" else "Unlock Pro") },
-                supportingContent = { Text(if (isPro) "All features unlocked" else "Unlimited apps and rules, Any app, play on silent, your own sounds") },
+                headlineContent = { Text(if (isPro) stringResource(R.string.pro_thanks) else stringResource(R.string.unlock_pro)) },
+                supportingContent = { Text(if (isPro) stringResource(R.string.pro_all) else stringResource(R.string.pro_summary)) },
                 trailingContent = { if (!isPro) ProBadge() },
             )
             if (BuildConfig.DEBUG) {
                 val debug by pro.debugUnlock.collectAsStateWithLifecycle()
-                SwitchRow("Pretend Pro is bought", "Test builds only. Not in the Play Store version.", debug, pro::setDebugUnlock)
+                SwitchRow(stringResource(R.string.pretend_pro), stringResource(R.string.pretend_pro_sub), debug, pro::setDebugUnlock)
             }
         }
 
-        item { SettingsHeader("Help") }
+        item { SettingsHeader(stringResource(R.string.s_help)) }
         item {
             ListItem(
                 modifier = Modifier.clickable { showHelp = true },
-                headlineContent = { Text("How to use Oh!Noti") },
-                supportingContent = { Text("Quick guide to rules, order and the Watch tab") },
+                headlineContent = { Text(stringResource(R.string.howto_title)) },
+                supportingContent = { Text(stringResource(R.string.howto_sub)) },
                 trailingContent = { Icon(Icons.Default.KeyboardArrowRight, null) },
             )
         }
 
-        item { SettingsHeader("Data") }
+        item { SettingsHeader(stringResource(R.string.s_data)) }
         item {
             ListItem(
                 modifier = Modifier.clickable { NotificationLog.clear() },
-                headlineContent = { Text("Clear recent notifications") },
-                supportingContent = { Text("They're only kept in memory and vanish when the app restarts.") },
+                headlineContent = { Text(stringResource(R.string.clear_recent)) },
+                supportingContent = { Text(stringResource(R.string.clear_recent_sub)) },
             )
         }
 
-        item { SettingsHeader("About") }
+        item { SettingsHeader(stringResource(R.string.s_about)) }
         item {
             val version = remember {
                 runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull()
@@ -854,8 +883,8 @@ private fun StatusRow(title: String, subtitle: String, ok: Boolean, onClick: () 
         headlineContent = { Text(title) },
         supportingContent = { Text(subtitle) },
         trailingContent = {
-            if (ok) Icon(Icons.Default.CheckCircle, "OK", tint = MaterialTheme.colorScheme.primary)
-            else Icon(Icons.Default.Warning, "Needs attention", tint = MaterialTheme.colorScheme.error)
+            if (ok) Icon(Icons.Default.CheckCircle, stringResource(R.string.ok), tint = MaterialTheme.colorScheme.primary)
+            else Icon(Icons.Default.Warning, stringResource(R.string.needs_attention), tint = MaterialTheme.colorScheme.error)
         },
     )
 }
@@ -899,15 +928,15 @@ private fun RuleRow(
     ) {
         if (showHandle) {
             // Hold and drag to change the order.
-            IconButton(onClick = {}, modifier = dragHandle) { Icon(Icons.Default.Menu, "Drag to reorder") }
+            IconButton(onClick = {}, modifier = dragHandle) { Icon(Icons.Default.Menu, stringResource(R.string.drag_reorder)) }
         } else Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             val condition = rule.conditions.filter { it.pattern.isNotEmpty() }
                 .mapIndexed { i, c ->
-                    val f = c.field.label.substringBefore(" (")
-                    "${if (i == 0) f else f.lowercase()} ${c.mode.label.lowercase()} \"${c.pattern}\""
+                    val f = stringResource(c.field.label)
+                    "${if (i == 0) f else f.lowercase()} ${stringResource(c.mode.label).lowercase()} \"${c.pattern}\""
                 }
-                .joinToString(" and ").ifEmpty { "Any notification" }
+                .joinToString(stringResource(R.string.cond_and)).ifEmpty { stringResource(R.string.any_notification) }
             if (rule.label != null) {
                 // Label first, condition underneath, so the list says what each rule is for.
                 Text(rule.label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -916,7 +945,7 @@ private fun RuleRow(
                 Text(condition, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             Text(
-                "♪ ${rule.soundName ?: "No sound chosen"}" + if (rule.playWhenSilent) "  ·  🔔 even on silent" else "",
+                "♪ ${rule.soundName ?: stringResource(R.string.no_sound_chosen)}" + if (rule.playWhenSilent) stringResource(R.string.rule_even_silent) else "",
                 style = MaterialTheme.typography.bodySmall,
             )
         }
@@ -930,8 +959,8 @@ private fun WatchedAppRow(app: AppEntry, onSilence: () -> Unit, onRemove: () -> 
         AppIcon(app)
         Spacer(Modifier.width(12.dp))
         Text(app.label, Modifier.weight(1f))
-        TextButton(onClick = onSilence) { Text("Mute its sound") }
-        IconButton(onClick = onRemove) { Icon(Icons.Default.Close, "Stop watching") }
+        TextButton(onClick = onSilence) { Text(stringResource(R.string.mute_its_sound)) }
+        IconButton(onClick = onRemove) { Icon(Icons.Default.Close, stringResource(R.string.stop_watching)) }
     }
 }
 

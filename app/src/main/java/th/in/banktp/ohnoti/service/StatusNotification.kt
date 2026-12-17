@@ -1,5 +1,6 @@
 package th.`in`.banktp.ohnoti.service
 
+import th.`in`.banktp.ohnoti.Lang
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -22,12 +23,13 @@ object StatusNotification {
         Build.VERSION.SDK_INT < 33 ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
-    fun show(context: Context, enabled: Boolean, activeRules: Int) {
+    fun show(appContext: Context, enabled: Boolean, activeRules: Int) {
+        val context = Lang.wrap(appContext)
         if (!canPost(context)) return
         val nm = context.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, "Running status", NotificationManager.IMPORTANCE_MIN).apply {
-                description = "Shows that Oh!Noti is listening in the background"
+            NotificationChannel(CHANNEL, context.getString(R.string.ch_status_name), NotificationManager.IMPORTANCE_MIN).apply {
+                description = context.getString(R.string.ch_status_desc)
                 setShowBadge(false)
             }
         )
@@ -36,10 +38,10 @@ object StatusNotification {
             Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val text = if (enabled) "Listening · $activeRules rule${if (activeRules == 1) "" else "s"} on" else "Paused"
+        val text = if (enabled) context.resources.getQuantityString(R.plurals.listening_rules_on, activeRules, activeRules) else context.getString(R.string.paused)
         val n = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_ohnoti)
-            .setContentTitle("Oh!Noti is running")
+            .setContentTitle(context.getString(R.string.status_running_title))
             .setContentText(text)
             .setOngoing(true)
             .setSilent(true)

@@ -1,5 +1,6 @@
 package th.`in`.banktp.ohnoti.ui
 
+import th.`in`.banktp.ohnoti.R
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.ComponentName
@@ -76,7 +77,7 @@ object SystemHelpers {
     }
 
     fun appEntry(context: Context, pkg: String): AppEntry {
-        if (pkg == ANY_APP) return AppEntry(ANY_APP, "Any app", null)
+        if (pkg == ANY_APP) return AppEntry(ANY_APP, context.getString(R.string.any_app), null)
         val pm = context.packageManager
         return try {
             val ai = pm.getApplicationInfo(pkg, 0)

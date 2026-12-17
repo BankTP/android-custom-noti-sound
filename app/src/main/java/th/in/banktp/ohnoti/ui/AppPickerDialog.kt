@@ -1,5 +1,7 @@
 package th.`in`.banktp.ohnoti.ui
 
+import th.`in`.banktp.ohnoti.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -24,12 +26,12 @@ fun AppPickerDialog(allowAnyApp: Boolean = false, onDismiss: () -> Unit, onPick:
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Choose an app") },
+        title = { Text(stringResource(R.string.choose_app)) },
         text = {
             Column {
                 OutlinedTextField(
                     value = query, onValueChange = { query = it },
-                    placeholder = { Text("Search") }, singleLine = true,
+                    placeholder = { Text(stringResource(R.string.search)) }, singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(8.dp))
@@ -45,7 +47,7 @@ fun AppPickerDialog(allowAnyApp: Boolean = false, onDismiss: () -> Unit, onPick:
                                 modifier = Modifier.clickable { onPick(any) },
                                 leadingContent = { AppIcon(any) },
                                 headlineContent = { Text(any.label) },
-                                supportingContent = { Text("Keyword rules checked for every app", style = MaterialTheme.typography.bodySmall) },
+                                supportingContent = { Text(stringResource(R.string.any_app_checked), style = MaterialTheme.typography.bodySmall) },
                             )
                         }
                         items(filtered, key = { it.packageName }) { app ->
@@ -61,6 +63,6 @@ fun AppPickerDialog(allowAnyApp: Boolean = false, onDismiss: () -> Unit, onPick:
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
