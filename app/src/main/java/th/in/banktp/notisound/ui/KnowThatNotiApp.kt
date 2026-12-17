@@ -32,7 +32,7 @@ import java.util.Date
 
 private enum class Tab(val label: String, val icon: ImageVector) {
     RULES("Rules", Icons.Default.List),
-    NOTIFICATIONS("Notifications", Icons.Default.Notifications),
+    NOTIFICATIONS("Watch", Icons.Default.Notifications),
     SETTINGS("Settings", Icons.Default.Settings),
 }
 
@@ -104,12 +104,11 @@ private fun MainScreen() {
         Box(Modifier.padding(padding)) {
             when (tab) {
                 Tab.RULES -> RulesTab(
-                    store, rules, hasAccess,
-                    onGrant = { tab = Tab.SETTINGS },
+                    store, rules, hasAccess, batteryOk,
                     onEdit = { editing = it },
                 )
                 Tab.NOTIFICATIONS -> NotificationsTab(
-                    store, rules,
+                    store, rules, hasAccess, batteryOk,
                     onMakeRule = { pkg, label, title ->
                         editing = newRule(pkg, label).copy(pattern = title)
                     },
@@ -137,21 +136,14 @@ private fun RulesTab(
     store: RuleStore,
     rules: List<Rule>,
     hasAccess: Boolean,
-    onGrant: () -> Unit,
+    batteryOk: Boolean,
     onEdit: (Rule) -> Unit,
 ) {
     LazyColumn(
         contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 96.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (!hasAccess) item {
-            SetupCard(
-                "Notification access needed",
-                "KnowThatNoti can't hear any notifications yet. Grant access in Settings.",
-                "Open Settings",
-                onGrant,
-            )
-        }
+        if (!hasAccess || !batteryOk) item { MissingPermissionCards(hasAccess, batteryOk) }
         item { Hint("Checked top to bottom. The first match plays its sound.") }
         if (rules.isEmpty()) item {
             Text(
@@ -177,6 +169,8 @@ private fun RulesTab(
 private fun NotificationsTab(
     store: RuleStore,
     rules: List<Rule>,
+    hasAccess: Boolean,
+    batteryOk: Boolean,
     onMakeRule: (pkg: String, label: String, title: String) -> Unit,
 ) {
     val context = LocalContext.current
@@ -188,6 +182,7 @@ private fun NotificationsTab(
         contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        if (!hasAccess || !batteryOk) item { MissingPermissionCards(hasAccess, batteryOk) }
         item { SectionHeader("Watched apps", "New notifications from these apps appear below.") }
         items(watched.toList().sorted(), key = { "app:$it" }) { pkg ->
             WatchedAppRow(
@@ -295,20 +290,13 @@ private fun SettingsTab(store: RuleStore, hasAccess: Boolean, batteryOk: Boolean
         }
 
         item { SettingsHeader("Permissions") }
-        item {
-            StatusRow(
-                "Notification access",
-                if (hasAccess) "Granted" else "Needed so KnowThatNoti can see notifications",
-                ok = hasAccess,
-            ) { SystemHelpers.openNotificationAccessSettings(context) }
+        if (!hasAccess) item { Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) { NotificationAccessCard() } }
+        else item {
+            StatusRow("Notification access", "Granted", ok = true) { SystemHelpers.openNotificationAccessSettings(context) }
         }
-        item {
-            StatusRow(
-                "Run in background",
-                if (batteryOk) "Battery optimization is off for KnowThatNoti"
-                else "Allow so the phone doesn't stop KnowThatNoti to save battery",
-                ok = batteryOk,
-            ) { SystemHelpers.requestIgnoreBatteryOptimizations(context) }
+        if (!batteryOk) item { Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) { BatteryCard() } }
+        else item {
+            StatusRow("Run in background", "Battery optimization is off", ok = true) { SystemHelpers.requestIgnoreBatteryOptimizations(context) }
         }
 
         item { SettingsHeader("Data") }
@@ -388,17 +376,6 @@ private fun SectionHeader(title: String, subtitle: String) {
     Column(Modifier.padding(top = 8.dp)) {
         Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         Hint(subtitle)
-    }
-}
-
-@Composable
-private fun SetupCard(title: String, body: String, action: String, onClick: () -> Unit) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(body, style = MaterialTheme.typography.bodyMedium)
-            Button(onClick = onClick) { Text(action) }
-        }
     }
 }
 

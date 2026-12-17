@@ -2,14 +2,17 @@ package th.`in`.banktp.notisound.ui
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.drawable.Drawable
 import android.net.Uri
+import android.os.Build
 import android.os.PowerManager
 import android.provider.OpenableColumns
 import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
+import th.`in`.banktp.notisound.service.SoundListenerService
 
 data class AppEntry(val packageName: String, val label: String, val icon: Drawable?)
 
@@ -18,8 +21,22 @@ object SystemHelpers {
     fun hasNotificationAccess(context: Context): Boolean =
         NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
 
+    /** Opens this app's own notification-access switch (Android 11+), or the list on older phones. */
     fun openNotificationAccessSettings(context: Context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val cn = ComponentName(context, SoundListenerService::class.java)
+            val direct = Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+                .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, cn.flattenToString())
+            if (runCatching { context.startActivity(direct) }.isSuccess) return
+        }
         context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+    }
+
+    /** This app's App info page, where "Allow restricted settings" lives on Android 13+. */
+    fun openOwnAppInfo(context: Context) {
+        context.startActivity(
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
+        )
     }
 
     fun isIgnoringBatteryOptimizations(context: Context): Boolean {
