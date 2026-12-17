@@ -22,6 +22,9 @@ class SoundListenerService : NotificationListenerService() {
     /** notification key -> fingerprint of the last content we reacted to, to skip silent updates. */
     private val lastSeen = LinkedHashMap<String, String>()
 
+    /** chat (app + title) -> when we last played a sound for it, for the cooldown setting. */
+    private val lastPlayed = HashMap<String, Long>()
+
     override fun onCreate() {
         super.onCreate()
         store = RuleStore.get(this)
@@ -55,11 +58,19 @@ class SoundListenerService : NotificationListenerService() {
 
         if (rule == null || !store.enabled.value) return
         val sound = rule.soundUri ?: return
-        if (!SoundPlayer.ringerAllowsSound(this)) return
-        if (currentInterruptionFilter > INTERRUPTION_FILTER_ALL) return // Do Not Disturb is on
+        if (store.respectSilent.value && !SoundPlayer.ringerAllowsSound(this)) return
+        // Do Not Disturb is on
+        if (store.respectDnd.value && currentInterruptionFilter > INTERRUPTION_FILTER_ALL) return
+
+        // Busy group chats: optionally play at most once per chat per cooldown window.
+        val chatKey = "${info.packageName}\u0000${info.title}"
+        val cooldownMs = store.cooldownSec.value * 1000L
+        val now = System.currentTimeMillis()
+        if (cooldownMs > 0 && now - (lastPlayed[chatKey] ?: 0L) < cooldownMs) return
+        lastPlayed[chatKey] = now
 
         Log.d(TAG, "Rule ${rule.id} matched ${info.appLabel}/${info.title}")
-        SoundPlayer.play(this, Uri.parse(sound))
+        SoundPlayer.play(this, Uri.parse(sound), overrideSilent = !store.respectSilent.value)
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) {

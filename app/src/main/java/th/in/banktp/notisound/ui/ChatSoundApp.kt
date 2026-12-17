@@ -9,9 +9,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -28,21 +30,25 @@ import th.`in`.banktp.notisound.service.NotificationLog
 import java.text.DateFormat
 import java.util.Date
 
+private enum class Tab(val label: String, val icon: ImageVector) {
+    RULES("Rules", Icons.Default.List),
+    NOTIFICATIONS("Notifications", Icons.Default.Notifications),
+    SETTINGS("Settings", Icons.Default.Settings),
+}
+
 @Composable
 fun ChatSoundApp() {
     val scheme = if (androidx.compose.foundation.isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()
-    MaterialTheme(colorScheme = scheme) { HomeScreen() }
+    MaterialTheme(colorScheme = scheme) { MainScreen() }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun HomeScreen() {
+private fun MainScreen() {
     val context = LocalContext.current
     val store = remember { RuleStore.get(context) }
     val rules by store.rules.collectAsStateWithLifecycle()
-    val watched by store.watchedApps.collectAsStateWithLifecycle()
     val enabled by store.enabled.collectAsStateWithLifecycle()
-    val log by NotificationLog.entries.collectAsStateWithLifecycle()
 
     var hasAccess by remember { mutableStateOf(SystemHelpers.hasNotificationAccess(context)) }
     var batteryOk by remember { mutableStateOf(SystemHelpers.isIgnoringBatteryOptimizations(context)) }
@@ -51,117 +57,64 @@ private fun HomeScreen() {
         batteryOk = SystemHelpers.isIgnoringBatteryOptimizations(context)
     }
 
+    var tab by rememberSaveable { mutableStateOf(Tab.RULES) }
     var editing by remember { mutableStateOf<Rule?>(null) }
-    var showAppPicker by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("ChatSound") },
+                title = { Text(if (tab == Tab.RULES) "ChatSound" else tab.label) },
                 actions = {
-                    Text(if (enabled) "On" else "Off", style = MaterialTheme.typography.labelLarge)
-                    Spacer(Modifier.width(8.dp))
-                    Switch(checked = enabled, onCheckedChange = store::setEnabled)
-                    Spacer(Modifier.width(12.dp))
+                    if (!enabled) {
+                        AssistChip(
+                            onClick = { store.setEnabled(true) },
+                            label = { Text("Paused · tap to resume") },
+                        )
+                        Spacer(Modifier.width(12.dp))
+                    }
                 },
             )
         },
+        bottomBar = {
+            NavigationBar {
+                Tab.entries.forEach { t ->
+                    NavigationBarItem(
+                        selected = tab == t,
+                        onClick = { tab = t },
+                        icon = {
+                            BadgedBox(badge = {
+                                if (t == Tab.SETTINGS && (!hasAccess || !batteryOk)) Badge()
+                            }) { Icon(t.icon, null) }
+                        },
+                        label = { Text(t.label) },
+                    )
+                }
+            }
+        },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = { editing = newRule(null, null) },
-                icon = { Icon(Icons.Default.Add, null) },
-                text = { Text("Add rule") },
-            )
+            if (tab == Tab.RULES) {
+                ExtendedFloatingActionButton(
+                    onClick = { editing = newRule(null, null) },
+                    icon = { Icon(Icons.Default.Add, null) },
+                    text = { Text("Add rule") },
+                )
+            }
         },
     ) { padding ->
-        LazyColumn(
-            contentPadding = PaddingValues(16.dp, padding.calculateTopPadding() + 8.dp, 16.dp, 96.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            if (!hasAccess) item {
-                SetupCard(
-                    "Notification access needed",
-                    "ChatSound needs to read notifications so it can play your sounds. Turn on ChatSound on the next screen.",
-                    "Grant access",
-                ) { SystemHelpers.openNotificationAccessSettings(context) }
-            }
-            if (hasAccess && !batteryOk) item {
-                SetupCard(
-                    "Keep ChatSound running",
-                    "Some phones stop background apps to save battery. Allow ChatSound to run unrestricted so sounds aren't missed.",
-                    "Allow",
-                ) { SystemHelpers.requestIgnoreBatteryOptimizations(context) }
-            }
-
-            item { SectionHeader("Rules", "Checked top to bottom. The first match plays its sound.") }
-            if (rules.isEmpty()) item {
-                Text(
-                    "No rules yet. Add one, or pick a notification below to make a rule from it.",
-                    style = MaterialTheme.typography.bodyMedium,
+        Box(Modifier.padding(padding)) {
+            when (tab) {
+                Tab.RULES -> RulesTab(
+                    store, rules, hasAccess,
+                    onGrant = { tab = Tab.SETTINGS },
+                    onEdit = { editing = it },
                 )
-            }
-            items(rules, key = { it.id }) { rule ->
-                RuleRow(
-                    rule,
-                    onClick = { editing = rule },
-                    onToggle = { store.upsert(rule.copy(enabled = it)) },
-                    onUp = { store.move(rule.id, -1) },
-                    onDown = { store.move(rule.id, 1) },
-                )
-            }
-
-            item {
-                SectionHeader("Watched apps", "Recent notifications from these apps appear below.")
-            }
-            items(watched.toList().sorted(), key = { "app:$it" }) { pkg ->
-                WatchedAppRow(
-                    SystemHelpers.appEntry(context, pkg),
-                    onSilence = { SystemHelpers.openAppNotificationSettings(context, pkg) },
-                    onRemove = { store.removeWatchedApp(pkg) },
-                )
-            }
-            item {
-                OutlinedButton(onClick = { showAppPicker = true }) {
-                    Icon(Icons.Default.Add, null); Spacer(Modifier.width(8.dp)); Text("Watch an app")
-                }
-            }
-
-            item {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f)) {
-                        SectionHeader("Recent notifications", "Tap one to make a rule for that chat.")
-                    }
-                    if (log.isNotEmpty()) TextButton(onClick = NotificationLog::clear) { Text("Clear") }
-                }
-            }
-            if (log.isEmpty()) item {
-                Text(
-                    if (watched.isEmpty()) "Watch an app first, then send yourself a message in it."
-                    else "Nothing yet. New notifications from watched apps will show here.",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-            items(log) { entry ->
-                val matched = rules.firstOrNull { it.id == entry.matchedRuleId }
-                ListItem(
-                    modifier = Modifier.clickable {
-                        editing = newRule(entry.info.packageName, entry.info.appLabel).copy(pattern = entry.info.title)
-                    },
-                    overlineContent = {
-                        Text("${entry.info.appLabel} · ${DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(entry.info.postTime))}")
-                    },
-                    headlineContent = { Text(entry.info.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    supportingContent = {
-                        Column {
-                            Text(entry.info.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            Text(
-                                if (matched != null) "Played: ${matched.soundName ?: "sound"}" else "No rule matched",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (matched != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-                            )
-                        }
+                Tab.NOTIFICATIONS -> NotificationsTab(
+                    store, rules,
+                    onMakeRule = { pkg, label, title ->
+                        editing = newRule(pkg, label).copy(pattern = title)
                     },
                 )
+                Tab.SETTINGS -> SettingsTab(store, hasAccess, batteryOk)
             }
         }
     }
@@ -175,12 +128,245 @@ private fun HomeScreen() {
             onDelete = { store.delete(rule.id); editing = null },
         )
     }
+}
+
+// ---------------------------------------------------------------- Rules tab
+
+@Composable
+private fun RulesTab(
+    store: RuleStore,
+    rules: List<Rule>,
+    hasAccess: Boolean,
+    onGrant: () -> Unit,
+    onEdit: (Rule) -> Unit,
+) {
+    LazyColumn(
+        contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 96.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (!hasAccess) item {
+            SetupCard(
+                "Notification access needed",
+                "ChatSound can't hear any notifications yet. Grant access in Settings.",
+                "Open Settings",
+                onGrant,
+            )
+        }
+        item { Hint("Checked top to bottom. The first match plays its sound.") }
+        if (rules.isEmpty()) item {
+            Text(
+                "No rules yet. Tap Add rule, or open the Notifications tab and tap a message to make a rule for that chat.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+        items(rules, key = { it.id }) { rule ->
+            RuleRow(
+                rule,
+                onClick = { onEdit(rule) },
+                onToggle = { store.upsert(rule.copy(enabled = it)) },
+                onUp = { store.move(rule.id, -1) },
+                onDown = { store.move(rule.id, 1) },
+            )
+        }
+    }
+}
+
+// -------------------------------------------------------- Notifications tab
+
+@Composable
+private fun NotificationsTab(
+    store: RuleStore,
+    rules: List<Rule>,
+    onMakeRule: (pkg: String, label: String, title: String) -> Unit,
+) {
+    val context = LocalContext.current
+    val watched by store.watchedApps.collectAsStateWithLifecycle()
+    val log by NotificationLog.entries.collectAsStateWithLifecycle()
+    var showAppPicker by remember { mutableStateOf(false) }
+
+    LazyColumn(
+        contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item { SectionHeader("Watched apps", "New notifications from these apps appear below.") }
+        items(watched.toList().sorted(), key = { "app:$it" }) { pkg ->
+            WatchedAppRow(
+                SystemHelpers.appEntry(context, pkg),
+                onSilence = { SystemHelpers.openAppNotificationSettings(context, pkg) },
+                onRemove = { store.removeWatchedApp(pkg) },
+            )
+        }
+        item {
+            OutlinedButton(onClick = { showAppPicker = true }) {
+                Icon(Icons.Default.Add, null); Spacer(Modifier.width(8.dp)); Text("Watch an app")
+            }
+        }
+
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) {
+                    SectionHeader("Recent notifications", "Tap one to make a rule for that chat.")
+                }
+                if (log.isNotEmpty()) TextButton(onClick = NotificationLog::clear) { Text("Clear") }
+            }
+        }
+        if (log.isEmpty()) item {
+            Text(
+                if (watched.isEmpty()) "Watch an app first, then send yourself a message in it."
+                else "Nothing yet. New notifications from watched apps will show here.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+        items(log) { entry ->
+            val matched = rules.firstOrNull { it.id == entry.matchedRuleId }
+            ListItem(
+                modifier = Modifier.clickable {
+                    onMakeRule(entry.info.packageName, entry.info.appLabel, entry.info.title)
+                },
+                overlineContent = {
+                    Text("${entry.info.appLabel} · ${DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(entry.info.postTime))}")
+                },
+                headlineContent = { Text(entry.info.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                supportingContent = {
+                    Column {
+                        Text(entry.info.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            if (matched != null) "Matched: ${matched.soundName ?: "sound"}" else "No rule matched",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (matched != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                        )
+                    }
+                },
+            )
+        }
+    }
+
     if (showAppPicker) {
         AppPickerDialog(onDismiss = { showAppPicker = false }) { app ->
             store.addWatchedApp(app.packageName); showAppPicker = false
         }
     }
 }
+
+// --------------------------------------------------------------- Settings tab
+
+private val COOLDOWNS = listOf(0 to "Off", 5 to "5 s", 15 to "15 s", 30 to "30 s", 60 to "1 min")
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SettingsTab(store: RuleStore, hasAccess: Boolean, batteryOk: Boolean) {
+    val context = LocalContext.current
+    val enabled by store.enabled.collectAsStateWithLifecycle()
+    val respectSilent by store.respectSilent.collectAsStateWithLifecycle()
+    val respectDnd by store.respectDnd.collectAsStateWithLifecycle()
+    val cooldown by store.cooldownSec.collectAsStateWithLifecycle()
+
+    LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
+        item { SettingsHeader("General") }
+        item {
+            SwitchRow("Play custom sounds", "Turn off to pause ChatSound without deleting rules.", enabled, store::setEnabled)
+        }
+        item {
+            SwitchRow(
+                "Stay quiet on silent or vibrate",
+                if (respectSilent) "Sounds follow your ringer mode."
+                else "Sounds play even when the phone is on silent, using alarm volume.",
+                respectSilent, store::setRespectSilent,
+            )
+        }
+        item {
+            SwitchRow("Stay quiet during Do Not Disturb", null, respectDnd, store::setRespectDnd)
+        }
+        item {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                Text("Busy chat cooldown", style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    "Play at most once per chat in this time, so busy group chats don't keep ringing.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(8.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    COOLDOWNS.forEach { (sec, label) ->
+                        FilterChip(selected = cooldown == sec, onClick = { store.setCooldownSec(sec) }, label = { Text(label) })
+                    }
+                }
+            }
+        }
+
+        item { SettingsHeader("Permissions") }
+        item {
+            StatusRow(
+                "Notification access",
+                if (hasAccess) "Granted" else "Needed so ChatSound can see notifications",
+                ok = hasAccess,
+            ) { SystemHelpers.openNotificationAccessSettings(context) }
+        }
+        item {
+            StatusRow(
+                "Run in background",
+                if (batteryOk) "Battery optimization is off for ChatSound"
+                else "Allow so the phone doesn't stop ChatSound to save battery",
+                ok = batteryOk,
+            ) { SystemHelpers.requestIgnoreBatteryOptimizations(context) }
+        }
+
+        item { SettingsHeader("Data") }
+        item {
+            ListItem(
+                modifier = Modifier.clickable { NotificationLog.clear() },
+                headlineContent = { Text("Clear recent notifications") },
+                supportingContent = { Text("They're only kept in memory and vanish when the app restarts.") },
+            )
+        }
+
+        item { SettingsHeader("About") }
+        item {
+            val version = remember {
+                runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull()
+            }
+            ListItem(
+                headlineContent = { Text("ChatSound ${version ?: ""}") },
+                supportingContent = { Text(context.packageName) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsHeader(title: String) {
+    Text(
+        title,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 16.dp, top = 20.dp, bottom = 4.dp),
+    )
+}
+
+@Composable
+private fun SwitchRow(title: String, subtitle: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
+    ListItem(
+        modifier = Modifier.clickable { onChange(!checked) },
+        headlineContent = { Text(title) },
+        supportingContent = subtitle?.let { { Text(it) } },
+        trailingContent = { Switch(checked = checked, onCheckedChange = onChange) },
+    )
+}
+
+@Composable
+private fun StatusRow(title: String, subtitle: String, ok: Boolean, onClick: () -> Unit) {
+    ListItem(
+        modifier = Modifier.clickable(onClick = onClick),
+        headlineContent = { Text(title) },
+        supportingContent = { Text(subtitle) },
+        trailingContent = {
+            if (ok) Icon(Icons.Default.CheckCircle, "OK", tint = MaterialTheme.colorScheme.primary)
+            else Icon(Icons.Default.Warning, "Needs attention", tint = MaterialTheme.colorScheme.error)
+        },
+    )
+}
+
+// ------------------------------------------------------------------ shared
 
 private fun newRule(pkg: String?, label: String?) = Rule(
     packageName = pkg ?: "",
@@ -193,10 +379,15 @@ private fun newRule(pkg: String?, label: String?) = Rule(
 )
 
 @Composable
+private fun Hint(text: String) {
+    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable
 private fun SectionHeader(title: String, subtitle: String) {
     Column(Modifier.padding(top = 8.dp)) {
         Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Hint(subtitle)
     }
 }
 

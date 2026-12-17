@@ -13,10 +13,14 @@ object SoundPlayer {
     private var player: MediaPlayer? = null
 
     @Synchronized
-    fun play(context: Context, uri: Uri) {
+    fun play(context: Context, uri: Uri, overrideSilent: Boolean = false) {
         stop()
+        // On silent/vibrate the notification stream is muted, so when the user chose to play
+        // anyway we use the alarm stream instead.
+        val usage = if (overrideSilent && !ringerAllowsSound(context)) AudioAttributes.USAGE_ALARM
+        else AudioAttributes.USAGE_NOTIFICATION
         val attrs = AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+            .setUsage(usage)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
             .build()
         try {

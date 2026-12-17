@@ -24,6 +24,22 @@ class RuleStore private constructor(context: Context) {
     /** Master switch. */
     val enabled: StateFlow<Boolean> = _enabled
 
+    private val _respectSilent = MutableStateFlow(prefs.getBoolean(KEY_RESPECT_SILENT, true))
+    /** Stay quiet when the phone is on silent or vibrate. */
+    val respectSilent: StateFlow<Boolean> = _respectSilent
+
+    private val _respectDnd = MutableStateFlow(prefs.getBoolean(KEY_RESPECT_DND, true))
+    /** Stay quiet when Do Not Disturb is on. */
+    val respectDnd: StateFlow<Boolean> = _respectDnd
+
+    private val _cooldownSec = MutableStateFlow(prefs.getInt(KEY_COOLDOWN, 0))
+    /** Don't replay a sound for the same chat within this many seconds (0 = always play). */
+    val cooldownSec: StateFlow<Int> = _cooldownSec
+
+    fun setRespectSilent(on: Boolean) { _respectSilent.value = on; prefs.edit().putBoolean(KEY_RESPECT_SILENT, on).apply() }
+    fun setRespectDnd(on: Boolean) { _respectDnd.value = on; prefs.edit().putBoolean(KEY_RESPECT_DND, on).apply() }
+    fun setCooldownSec(sec: Int) { _cooldownSec.value = sec; prefs.edit().putInt(KEY_COOLDOWN, sec).apply() }
+
     fun upsert(rule: Rule) {
         val list = _rules.value.toMutableList()
         val i = list.indexOfFirst { it.id == rule.id }
@@ -74,6 +90,9 @@ class RuleStore private constructor(context: Context) {
         private const val KEY_RULES = "rules"
         private const val KEY_APPS = "watched_apps"
         private const val KEY_ENABLED = "enabled"
+        private const val KEY_RESPECT_SILENT = "respect_silent"
+        private const val KEY_RESPECT_DND = "respect_dnd"
+        private const val KEY_COOLDOWN = "cooldown_sec"
 
         @Volatile private var instance: RuleStore? = null
         fun get(context: Context): RuleStore =
