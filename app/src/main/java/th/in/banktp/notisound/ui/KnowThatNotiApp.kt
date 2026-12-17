@@ -59,6 +59,8 @@ private fun MainScreen() {
 
     var tab by rememberSaveable { mutableStateOf(Tab.RULES) }
     var editing by remember { mutableStateOf<Rule?>(null) }
+    var guide by remember { mutableStateOf<Perm?>(null) }
+    val missing = Perm.missing(hasAccess, batteryOk)
 
     Scaffold(
         topBar = {
@@ -104,19 +106,23 @@ private fun MainScreen() {
         Box(Modifier.padding(padding)) {
             when (tab) {
                 Tab.RULES -> RulesTab(
-                    store, rules, hasAccess, batteryOk,
+                    store, rules, missing,
+                    onGuide = { guide = it },
                     onEdit = { editing = it },
                 )
                 Tab.NOTIFICATIONS -> NotificationsTab(
-                    store, rules, hasAccess, batteryOk,
+                    store, rules, missing,
+                    onGuide = { guide = it },
                     onMakeRule = { pkg, label, title ->
                         editing = newRule(pkg, label).copy(pattern = title)
                     },
                 )
-                Tab.SETTINGS -> SettingsTab(store, hasAccess, batteryOk)
+                Tab.SETTINGS -> SettingsTab(store, hasAccess, batteryOk, onGuide = { guide = it })
             }
         }
     }
+
+    guide?.let { perm -> PermissionGuideDialog(perm, onDismiss = { guide = null }) }
 
     editing?.let { rule ->
         RuleEditorDialog(
@@ -135,15 +141,15 @@ private fun MainScreen() {
 private fun RulesTab(
     store: RuleStore,
     rules: List<Rule>,
-    hasAccess: Boolean,
-    batteryOk: Boolean,
+    missing: List<Perm>,
+    onGuide: (Perm) -> Unit,
     onEdit: (Rule) -> Unit,
 ) {
     LazyColumn(
         contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 96.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (!hasAccess || !batteryOk) item { MissingPermissionCards(hasAccess, batteryOk) }
+        if (missing.isNotEmpty()) item { PermissionBanners(missing, onGuide) }
         item { Hint("Checked top to bottom. The first match plays its sound.") }
         if (rules.isEmpty()) item {
             Text(
@@ -169,8 +175,8 @@ private fun RulesTab(
 private fun NotificationsTab(
     store: RuleStore,
     rules: List<Rule>,
-    hasAccess: Boolean,
-    batteryOk: Boolean,
+    missing: List<Perm>,
+    onGuide: (Perm) -> Unit,
     onMakeRule: (pkg: String, label: String, title: String) -> Unit,
 ) {
     val context = LocalContext.current
@@ -182,7 +188,7 @@ private fun NotificationsTab(
         contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (!hasAccess || !batteryOk) item { MissingPermissionCards(hasAccess, batteryOk) }
+        if (missing.isNotEmpty()) item { PermissionBanners(missing, onGuide) }
         item { SectionHeader("Watched apps", "New notifications from these apps appear below.") }
         items(watched.toList().sorted(), key = { "app:$it" }) { pkg ->
             WatchedAppRow(
@@ -249,7 +255,7 @@ private val COOLDOWNS = listOf(0 to "Off", 5 to "5 s", 15 to "15 s", 30 to "30 s
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SettingsTab(store: RuleStore, hasAccess: Boolean, batteryOk: Boolean) {
+private fun SettingsTab(store: RuleStore, hasAccess: Boolean, batteryOk: Boolean, onGuide: (Perm) -> Unit) {
     val context = LocalContext.current
     val enabled by store.enabled.collectAsStateWithLifecycle()
     val respectSilent by store.respectSilent.collectAsStateWithLifecycle()
@@ -290,13 +296,19 @@ private fun SettingsTab(store: RuleStore, hasAccess: Boolean, batteryOk: Boolean
         }
 
         item { SettingsHeader("Permissions") }
-        if (!hasAccess) item { Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) { NotificationAccessCard() } }
-        else item {
-            StatusRow("Notification access", "Granted", ok = true) { SystemHelpers.openNotificationAccessSettings(context) }
+        item {
+            StatusRow(
+                "Notification access",
+                if (hasAccess) "Granted" else "Not granted. Tap to see how to fix it.",
+                ok = hasAccess,
+            ) { if (hasAccess) Perm.NOTIFICATION_ACCESS.openSettings(context) else onGuide(Perm.NOTIFICATION_ACCESS) }
         }
-        if (!batteryOk) item { Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) { BatteryCard() } }
-        else item {
-            StatusRow("Run in background", "Battery optimization is off", ok = true) { SystemHelpers.requestIgnoreBatteryOptimizations(context) }
+        item {
+            StatusRow(
+                "Run in background",
+                if (batteryOk) "Allowed" else "Not allowed. Tap to see how to fix it.",
+                ok = batteryOk,
+            ) { if (batteryOk) Perm.BATTERY.openSettings(context) else onGuide(Perm.BATTERY) }
         }
 
         item { SettingsHeader("Data") }
