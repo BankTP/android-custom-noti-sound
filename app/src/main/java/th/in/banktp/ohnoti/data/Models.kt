@@ -57,7 +57,7 @@ data class Rule(
     val extra: List<Condition> = emptyList(),
 ) {
     /** All conditions, first one included. Every one must match. */
-    val conditions: List<Condition> get() = listOf(Condition(field, mode, pattern)) + extra
+    val conditions: List<Condition> get() = listOf(Condition(this.field, mode, pattern)) + extra
 
     /** Replaces all conditions; the first becomes [field]/[mode]/[pattern]. */
     fun withConditions(list: List<Condition>): Rule {
