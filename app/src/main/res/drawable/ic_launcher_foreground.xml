@@ -1,10 +1,23 @@
+<!-- "oh!" speech bubble with sound waves: "oh, I know that noti". -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <!-- chat bubble -->
-    <path android:fillColor="#FFFFFF"
-        android:pathData="M34,36h40a6,6 0,0 1,6 6v22a6,6 0,0 1,-6 6H50l-10,8v-8h-6a6,6 0,0 1,-6 -6V42a6,6 0,0 1,6 -6z"/>
-    <!-- note -->
-    <path android:fillColor="#FF3D5AFE"
-        android:pathData="M60,42v14.5a4,4 0,1 1,-2.5 -3.7V46h-8v12.5a4,4 0,1 1,-2.5 -3.7V42z"/>
+    <!-- bubble -->
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M30,36h36a7,7 0,0 1,7 7v18a7,7 0,0 1,-7 7H48l-10,8v-8h-8a7,7 0,0 1,-7 -7V43a7,7 0,0 1,7 -7z" />
+    <!-- o -->
+    <path android:strokeColor="#FFC2378F" android:strokeWidth="4.6" android:strokeLineCap="round"
+        android:pathData="M37,47.5a5,5 0,1 1,0 10a5,5 0,1 1,0 -10z" />
+    <!-- h -->
+    <path android:strokeColor="#FFC2378F" android:strokeWidth="4.6"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M47.5,43.5v14M47.5,52.5c0,-3 2,-5 5,-5s5,2 5,5v5" />
+    <!-- ! -->
+    <path android:strokeColor="#FFC2378F" android:strokeWidth="4.6" android:strokeLineCap="round"
+        android:pathData="M64.5,43.5v8.5" />
+    <path android:fillColor="#FFC2378F"
+        android:pathData="M64.5,57.6m-2.6,0a2.6,2.6 0,1 1,5.2 0a2.6,2.6 0,1 1,-5.2 0" />
+    <!-- sound waves -->
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="4" android:strokeLineCap="round"
+        android:pathData="M78,44c3,3 3,10 0,13M84,39c6,6 6,17 0,23" />
 </vector>
