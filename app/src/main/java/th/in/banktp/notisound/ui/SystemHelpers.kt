@@ -12,6 +12,7 @@ import android.os.PowerManager
 import android.provider.OpenableColumns
 import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
+import th.`in`.banktp.notisound.data.ANY_APP
 import th.`in`.banktp.notisound.service.SoundListenerService
 
 data class AppEntry(val packageName: String, val label: String, val icon: Drawable?)
@@ -75,6 +76,7 @@ object SystemHelpers {
     }
 
     fun appEntry(context: Context, pkg: String): AppEntry {
+        if (pkg == ANY_APP) return AppEntry(ANY_APP, "Any app", null)
         val pm = context.packageManager
         return try {
             val ai = pm.getApplicationInfo(pkg, 0)

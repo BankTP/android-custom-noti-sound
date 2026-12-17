@@ -12,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -22,6 +23,8 @@ import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import th.`in`.banktp.notisound.data.ANY_APP
+import th.`in`.banktp.notisound.data.AppSettings
 import th.`in`.banktp.notisound.data.MatchField
 import th.`in`.banktp.notisound.data.MatchMode
 import th.`in`.banktp.notisound.data.Rule
@@ -60,6 +63,7 @@ private fun MainScreen() {
     var tab by rememberSaveable { mutableStateOf(Tab.RULES) }
     var editing by remember { mutableStateOf<Rule?>(null) }
     var guide by remember { mutableStateOf<Perm?>(null) }
+    var addingApp by remember { mutableStateOf(false) }
     val missing = Perm.missing(hasAccess, batteryOk)
 
     Scaffold(
@@ -106,9 +110,9 @@ private fun MainScreen() {
         floatingActionButton = {
             if (tab == Tab.RULES) {
                 ExtendedFloatingActionButton(
-                    onClick = { editing = newRule(null, null) },
+                    onClick = { addingApp = true },
                     icon = { Icon(Icons.Default.Add, null) },
-                    text = { Text("Add rule") },
+                    text = { Text("Add app") },
                 )
             }
         },
@@ -119,6 +123,7 @@ private fun MainScreen() {
                     store, rules, missing,
                     onGuide = { guide = it },
                     onEdit = { editing = it },
+                    onNewRule = { pkg, label -> editing = newRule(pkg, label) },
                 )
                 Tab.NOTIFICATIONS -> NotificationsTab(
                     store, rules, missing,
@@ -133,6 +138,12 @@ private fun MainScreen() {
     }
 
     guide?.let { perm -> PermissionGuideDialog(perm, onDismiss = { guide = null }) }
+
+    if (addingApp) {
+        AppPickerDialog(onDismiss = { addingApp = false }) { app ->
+            store.addWatchedApp(app.packageName); addingApp = false
+        }
+    }
 
     editing?.let { rule ->
         RuleEditorDialog(
@@ -154,27 +165,140 @@ private fun RulesTab(
     missing: List<Perm>,
     onGuide: (Perm) -> Unit,
     onEdit: (Rule) -> Unit,
+    onNewRule: (pkg: String, label: String) -> Unit,
 ) {
+    val context = LocalContext.current
+    val watched by store.watchedApps.collectAsStateWithLifecycle()
+    val appSettings by store.appSettings.collectAsStateWithLifecycle()
+    var defaultSoundFor by remember { mutableStateOf<AppEntry?>(null) }
+    var removing by remember { mutableStateOf<AppEntry?>(null) }
+
+    // "Any app" first, then every app that is watched or has rules, by name.
+    val apps = remember(watched, rules) {
+        val pkgs = (watched + rules.map { it.packageName }).filter { it != ANY_APP && it.isNotEmpty() }.toSet()
+        listOf(SystemHelpers.appEntry(context, ANY_APP)) +
+            pkgs.map { SystemHelpers.appEntry(context, it) }.sortedBy { it.label.lowercase() }
+    }
+
     LazyColumn(
         contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 96.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (missing.isNotEmpty()) item { PermissionBanners(missing, onGuide) }
-        item { Hint("Checked top to bottom. The first match plays its sound.") }
-        if (rules.isEmpty()) item {
+        item {
+            Hint("Any app rules are checked first, then the app's own rules top to bottom, then the app's default sound.")
+        }
+        items(apps, key = { "group:${it.packageName}" }) { app ->
+            AppGroupCard(
+                app = app,
+                settings = appSettings[app.packageName] ?: AppSettings(),
+                rules = rules.filter { it.packageName == app.packageName },
+                onToggleApp = { on -> store.updateApp(app.packageName) { it.copy(enabled = on) } },
+                onDefaultSound = { defaultSoundFor = app },
+                onRemove = { removing = app },
+                onAddRule = { onNewRule(app.packageName, app.label) },
+                onEdit = onEdit,
+                onToggleRule = { r, on -> store.upsert(r.copy(enabled = on)) },
+                onMove = { r, d -> store.move(r.id, d) },
+            )
+        }
+        if (apps.size == 1) item {
             Text(
-                "No rules yet. Tap Add rule, or open the Notifications tab and tap a message to make a rule for that chat.",
+                "Tap Add app to start, for example LINE or your calendar. You can also tap a message in the Watch tab to make a rule for it.",
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
-        items(rules, key = { it.id }) { rule ->
-            RuleRow(
-                rule,
-                onClick = { onEdit(rule) },
-                onToggle = { store.upsert(rule.copy(enabled = it)) },
-                onUp = { store.move(rule.id, -1) },
-                onDown = { store.move(rule.id, 1) },
-            )
+    }
+
+    defaultSoundFor?.let { app ->
+        val cur = appSettings[app.packageName] ?: AppSettings()
+        DefaultSoundDialog(
+            appLabel = app.label,
+            currentUri = cur.defaultSoundUri,
+            currentName = cur.defaultSoundName,
+            onDismiss = { defaultSoundFor = null },
+            onSave = { uri, name ->
+                store.updateApp(app.packageName) { it.copy(defaultSoundUri = uri, defaultSoundName = name) }
+                defaultSoundFor = null
+            },
+        )
+    }
+    removing?.let { app ->
+        val count = rules.count { it.packageName == app.packageName }
+        AlertDialog(
+            onDismissRequest = { removing = null },
+            title = { Text("Remove ${app.label}?") },
+            text = { Text(if (count == 0) "It stops being watched." else "Its $count rule(s) and default sound will be deleted, and it stops being watched.") },
+            confirmButton = {
+                TextButton(onClick = { store.removeApp(app.packageName); removing = null }) {
+                    Text("Remove", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = { removing = null }) { Text("Cancel") } },
+        )
+    }
+}
+
+@Composable
+private fun AppGroupCard(
+    app: AppEntry,
+    settings: AppSettings,
+    rules: List<Rule>,
+    onToggleApp: (Boolean) -> Unit,
+    onDefaultSound: () -> Unit,
+    onRemove: () -> Unit,
+    onAddRule: () -> Unit,
+    onEdit: (Rule) -> Unit,
+    onToggleRule: (Rule, Boolean) -> Unit,
+    onMove: (Rule, Int) -> Unit,
+) {
+    val isAny = app.packageName == ANY_APP
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(vertical = 8.dp)) {
+            Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                AppIcon(app)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(app.label, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        if (isAny) "Keyword rules for every app" else "${rules.size} rule${if (rules.size == 1) "" else "s"}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (!isAny) IconButton(onClick = onRemove) { Icon(Icons.Default.Delete, "Remove app") }
+                Switch(checked = settings.enabled, onCheckedChange = onToggleApp)
+            }
+
+            Column(Modifier.alpha(if (settings.enabled) 1f else 0.45f)) {
+                rules.forEachIndexed { i, rule ->
+                    RuleRow(
+                        rule,
+                        canUp = i > 0, canDown = i < rules.lastIndex,
+                        onClick = { onEdit(rule) },
+                        onToggle = { onToggleRule(rule, it) },
+                        onUp = { onMove(rule, -1) },
+                        onDown = { onMove(rule, 1) },
+                    )
+                }
+                if (!isAny) {
+                    ListItem(
+                        modifier = Modifier.clickable(onClick = onDefaultSound),
+                        colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
+                        headlineContent = {
+                            Text(
+                                if (settings.defaultSoundUri == null) "Everything else: stay quiet"
+                                else "Everything else: ♪ ${settings.defaultSoundName ?: "sound"}",
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        },
+                        supportingContent = { Text("Default sound when no rule matches. Tap to change.") },
+                    )
+                }
+                TextButton(onClick = onAddRule, modifier = Modifier.padding(start = 4.dp)) {
+                    Icon(Icons.Default.Add, null); Spacer(Modifier.width(6.dp)); Text("Add rule")
+                }
+            }
         }
     }
 }
@@ -229,7 +353,6 @@ private fun NotificationsTab(
             )
         }
         items(log) { entry ->
-            val matched = rules.firstOrNull { it.id == entry.matchedRuleId }
             ListItem(
                 modifier = Modifier.clickable {
                     onMakeRule(entry.info.packageName, entry.info.appLabel, entry.info.title)
@@ -242,9 +365,13 @@ private fun NotificationsTab(
                     Column {
                         Text(entry.info.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Text(
-                            if (matched != null) "Matched: ${matched.soundName ?: "sound"}" else "No rule matched",
+                            when {
+                                entry.soundName == null -> "No rule matched"
+                                entry.viaDefault -> "Default sound: ${entry.soundName}"
+                                else -> "Matched: ${entry.soundName}"
+                            },
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (matched != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                            color = if (entry.soundName != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
                         )
                     }
                 },
@@ -402,29 +529,31 @@ private fun SectionHeader(title: String, subtitle: String) {
 }
 
 @Composable
-private fun RuleRow(rule: Rule, onClick: () -> Unit, onToggle: (Boolean) -> Unit, onUp: () -> Unit, onDown: () -> Unit) {
-    val context = LocalContext.current
-    val app = remember(rule.packageName) { SystemHelpers.appEntry(context, rule.packageName) }
-    Card(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
-        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            AppIcon(app)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(app.label, style = MaterialTheme.typography.labelMedium)
-                Text(
-                    if (rule.pattern.isEmpty()) "Any notification"
-                    else "${rule.field.label.substringBefore(" (")} ${rule.mode.label.lowercase()} \"${rule.pattern}\"",
-                    style = MaterialTheme.typography.bodyLarge,
-                    maxLines = 2, overflow = TextOverflow.Ellipsis,
-                )
-                Text("♪ ${rule.soundName ?: "No sound chosen"}", style = MaterialTheme.typography.bodySmall)
-            }
-            Column {
-                IconButton(onClick = onUp, Modifier.size(32.dp)) { Icon(Icons.Default.KeyboardArrowUp, "Move up") }
-                IconButton(onClick = onDown, Modifier.size(32.dp)) { Icon(Icons.Default.KeyboardArrowDown, "Move down") }
-            }
-            Switch(checked = rule.enabled, onCheckedChange = onToggle)
+private fun RuleRow(
+    rule: Rule,
+    canUp: Boolean,
+    canDown: Boolean,
+    onClick: () -> Unit,
+    onToggle: (Boolean) -> Unit,
+    onUp: () -> Unit,
+    onDown: () -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                if (rule.pattern.isEmpty()) "Any notification"
+                else "${rule.field.label.substringBefore(" (")} ${rule.mode.label.lowercase()} \"${rule.pattern}\"",
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 2, overflow = TextOverflow.Ellipsis,
+            )
+            Text("♪ ${rule.soundName ?: "No sound chosen"}", style = MaterialTheme.typography.bodySmall)
         }
+        IconButton(onClick = onUp, enabled = canUp, modifier = Modifier.size(36.dp)) { Icon(Icons.Default.KeyboardArrowUp, "Move up") }
+        IconButton(onClick = onDown, enabled = canDown, modifier = Modifier.size(36.dp)) { Icon(Icons.Default.KeyboardArrowDown, "Move down") }
+        Switch(checked = rule.enabled, onCheckedChange = onToggle)
     }
 }
 

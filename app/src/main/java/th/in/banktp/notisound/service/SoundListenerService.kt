@@ -7,6 +7,7 @@ import android.os.Build
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.Log
+import th.`in`.banktp.notisound.data.ANY_APP
 import th.`in`.banktp.notisound.data.NotiInfo
 import th.`in`.banktp.notisound.data.RuleMatcher
 import th.`in`.banktp.notisound.data.RuleStore
@@ -38,7 +39,8 @@ class SoundListenerService : NotificationListenerService() {
         if (sbn.packageName == packageName) return
         val watched = store.watchedApps.value
         val rules = store.rules.value
-        if (sbn.packageName !in watched && rules.none { it.packageName == sbn.packageName }) return
+        val hasAnyAppRules = rules.any { it.packageName == ANY_APP && it.enabled }
+        if (sbn.packageName !in watched && !hasAnyAppRules && rules.none { it.packageName == sbn.packageName }) return
 
         val n = sbn.notification
         // Chat apps post a "summary" notification for bundled chats; it repeats the real ones.
@@ -53,11 +55,14 @@ class SoundListenerService : NotificationListenerService() {
         lastSeen[sbn.key] = fingerprint
         if (lastSeen.size > 200) lastSeen.remove(lastSeen.keys.first())
 
-        val rule = RuleMatcher.findMatch(rules, info)
-        NotificationLog.add(NotificationLog.Entry(info, rule?.id))
+        val match = RuleMatcher.resolve(rules, store.appSettings.value, info)
+        // Only list watched apps; "Any app" matches elsewhere still play but stay out of the list.
+        if (sbn.packageName in watched) {
+            NotificationLog.add(NotificationLog.Entry(info, match?.rule?.id, match?.soundName ?: match?.let { "sound" }, match?.isDefault == true))
+        }
 
-        if (rule == null || !store.enabled.value) return
-        val sound = rule.soundUri ?: return
+        if (match == null || !store.enabled.value) return
+        val sound = match.soundUri
         if (store.respectSilent.value && !SoundPlayer.ringerAllowsSound(this)) return
         // Do Not Disturb is on
         if (store.respectDnd.value && currentInterruptionFilter > INTERRUPTION_FILTER_ALL) return
@@ -69,7 +74,7 @@ class SoundListenerService : NotificationListenerService() {
         if (cooldownMs > 0 && now - (lastPlayed[chatKey] ?: 0L) < cooldownMs) return
         lastPlayed[chatKey] = now
 
-        Log.d(TAG, "Rule ${rule.id} matched ${info.appLabel}/${info.title}")
+        Log.d(TAG, "Playing ${match.soundName} for ${info.appLabel}/${info.title} (rule=${match.rule?.id})")
         SoundPlayer.play(this, Uri.parse(sound), overrideSilent = !store.respectSilent.value)
     }
 

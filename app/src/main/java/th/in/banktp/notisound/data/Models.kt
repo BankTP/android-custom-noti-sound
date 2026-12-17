@@ -61,6 +61,30 @@ data class Rule(
     }
 }
 
+/** Package name used by rules in the "Any app" group. */
+const val ANY_APP = "*"
+
+/** Per-app group settings. The "Any app" group has no default sound. */
+data class AppSettings(
+    val enabled: Boolean = true,
+    /** Played when none of the app's rules match. Null = stay quiet. */
+    val defaultSoundUri: String? = null,
+    val defaultSoundName: String? = null,
+) {
+    fun toJson(): JSONObject = JSONObject()
+        .put("enabled", enabled)
+        .put("defaultSoundUri", defaultSoundUri)
+        .put("defaultSoundName", defaultSoundName)
+
+    companion object {
+        fun fromJson(o: JSONObject) = AppSettings(
+            enabled = o.optBoolean("enabled", true),
+            defaultSoundUri = o.optString("defaultSoundUri").takeIf { it.isNotEmpty() && it != "null" },
+            defaultSoundName = o.optString("defaultSoundName").takeIf { it.isNotEmpty() && it != "null" },
+        )
+    }
+}
+
 /** What we pulled out of one notification. */
 data class NotiInfo(
     val packageName: String,

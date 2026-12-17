@@ -10,10 +10,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
+import th.`in`.banktp.notisound.data.ANY_APP
 import kotlinx.coroutines.withContext
 
 @Composable
-fun AppPickerDialog(onDismiss: () -> Unit, onPick: (AppEntry) -> Unit) {
+fun AppPickerDialog(allowAnyApp: Boolean = false, onDismiss: () -> Unit, onPick: (AppEntry) -> Unit) {
     val context = LocalContext.current
     var apps by remember { mutableStateOf<List<AppEntry>?>(null) }
     var query by remember { mutableStateOf("") }
@@ -38,6 +39,15 @@ fun AppPickerDialog(onDismiss: () -> Unit, onPick: (AppEntry) -> Unit) {
                 } else {
                     val filtered = list.filter { query.isBlank() || it.label.contains(query, true) || it.packageName.contains(query, true) }
                     LazyColumn(Modifier.heightIn(max = 400.dp)) {
+                        if (allowAnyApp && query.isBlank()) item {
+                            val any = SystemHelpers.appEntry(context, ANY_APP)
+                            ListItem(
+                                modifier = Modifier.clickable { onPick(any) },
+                                leadingContent = { AppIcon(any) },
+                                headlineContent = { Text(any.label) },
+                                supportingContent = { Text("Keyword rules checked for every app", style = MaterialTheme.typography.bodySmall) },
+                            )
+                        }
                         items(filtered, key = { it.packageName }) { app ->
                             ListItem(
                                 modifier = Modifier.clickable { onPick(app) },

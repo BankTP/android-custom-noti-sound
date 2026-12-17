@@ -39,4 +39,41 @@ class RuleMatcherTest {
     @Test fun disabledRuleSkipped() {
         assertNull(RuleMatcher.findMatch(listOf(rule("Family").copy(enabled = false)), info("Family")))
     }
+
+    // ---- resolve(): app groups, "Any app" and default sounds
+
+    private val line = "jp.naver.line.android"
+
+    @Test fun anyAppRulesComeFirst() {
+        val urgent = rule("urgent", field = MatchField.ANY, pkg = ANY_APP)
+        val family = rule("Family")
+        val m = RuleMatcher.resolve(listOf(family, urgent), emptyMap(), info("Family", "urgent!"))
+        assertEquals(urgent, m?.rule)
+    }
+
+    @Test fun appRuleThenDefault() {
+        val family = rule("Family")
+        val apps = mapOf(line to AppSettings(defaultSoundUri = "def", defaultSoundName = "Default"))
+        assertEquals(family, RuleMatcher.resolve(listOf(family), apps, info("Family"))?.rule)
+        val fallback = RuleMatcher.resolve(listOf(family), apps, info("Work"))
+        assertEquals("def", fallback?.soundUri)
+        assertEquals(true, fallback?.isDefault)
+    }
+
+    @Test fun noDefaultMeansQuiet() {
+        assertNull(RuleMatcher.resolve(listOf(rule("Family")), emptyMap(), info("Work")))
+    }
+
+    @Test fun appSwitchOffSilencesEverything() {
+        val urgent = rule("urgent", field = MatchField.ANY, pkg = ANY_APP)
+        val apps = mapOf(line to AppSettings(enabled = false, defaultSoundUri = "def"))
+        assertNull(RuleMatcher.resolve(listOf(urgent, rule("Family")), apps, info("Family", "urgent")))
+    }
+
+    @Test fun anyAppGroupOffIsSkipped() {
+        val urgent = rule("urgent", field = MatchField.ANY, pkg = ANY_APP)
+        val family = rule("Family")
+        val apps = mapOf(ANY_APP to AppSettings(enabled = false))
+        assertEquals(family, RuleMatcher.resolve(listOf(urgent, family), apps, info("Family", "urgent"))?.rule)
+    }
 }

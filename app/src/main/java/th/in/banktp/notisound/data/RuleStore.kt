@@ -4,6 +4,7 @@ import android.content.Context
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * Rules and watched apps, saved as JSON in SharedPreferences.
@@ -19,6 +20,10 @@ class RuleStore private constructor(context: Context) {
     private val _watchedApps = MutableStateFlow(prefs.getStringSet(KEY_APPS, emptySet())!!.toSet())
     /** Package names whose notifications show up in the "Recent notifications" list. */
     val watchedApps: StateFlow<Set<String>> = _watchedApps
+
+    private val _appSettings = MutableStateFlow(loadAppSettings())
+    /** Per-app group settings (on/off, default sound), keyed by package name or [ANY_APP]. */
+    val appSettings: StateFlow<Map<String, AppSettings>> = _appSettings
 
     private val _enabled = MutableStateFlow(prefs.getBoolean(KEY_ENABLED, true))
     /** Master switch. */
@@ -45,18 +50,51 @@ class RuleStore private constructor(context: Context) {
         val i = list.indexOfFirst { it.id == rule.id }
         if (i >= 0) list[i] = rule else list.add(rule)
         saveRules(list)
-        addWatchedApp(rule.packageName)
+        if (rule.packageName != ANY_APP) addWatchedApp(rule.packageName)
     }
 
     fun delete(id: String) = saveRules(_rules.value.filterNot { it.id == id })
 
+    /** Moves a rule up (-1) or down (+1) among the rules of the same app group. */
     fun move(id: String, delta: Int) {
         val list = _rules.value.toMutableList()
         val i = list.indexOfFirst { it.id == id }
-        val j = i + delta
-        if (i < 0 || j !in list.indices) return
-        list.add(j, list.removeAt(i))
+        if (i < 0) return
+        val pkg = list[i].packageName
+        var j = i + delta
+        while (j in list.indices && list[j].packageName != pkg) j += delta
+        if (j !in list.indices) return
+        val tmp = list[i]; list[i] = list[j]; list[j] = tmp
         saveRules(list)
+    }
+
+    fun settingsFor(pkg: String): AppSettings = _appSettings.value[pkg] ?: AppSettings()
+
+    fun updateApp(pkg: String, change: (AppSettings) -> AppSettings) {
+        val map = _appSettings.value.toMutableMap()
+        map[pkg] = change(settingsFor(pkg))
+        saveAppSettings(map)
+    }
+
+    /** Removes an app group: its rules, its settings, and it stops being watched. */
+    fun removeApp(pkg: String) {
+        saveRules(_rules.value.filterNot { it.packageName == pkg })
+        saveAppSettings(_appSettings.value - pkg)
+        removeWatchedApp(pkg)
+    }
+
+    private fun saveAppSettings(map: Map<String, AppSettings>) {
+        _appSettings.value = map
+        val o = JSONObject().apply { map.forEach { (k, v) -> put(k, v.toJson()) } }
+        prefs.edit().putString(KEY_APP_SETTINGS, o.toString()).apply()
+    }
+
+    private fun loadAppSettings(): Map<String, AppSettings> {
+        val raw = prefs.getString(KEY_APP_SETTINGS, null) ?: return emptyMap()
+        return runCatching {
+            val o = JSONObject(raw)
+            o.keys().asSequence().associateWith { AppSettings.fromJson(o.getJSONObject(it)) }
+        }.getOrDefault(emptyMap())
     }
 
     fun setEnabled(on: Boolean) {
@@ -90,6 +128,7 @@ class RuleStore private constructor(context: Context) {
         private const val KEY_RULES = "rules"
         private const val KEY_APPS = "watched_apps"
         private const val KEY_ENABLED = "enabled"
+        private const val KEY_APP_SETTINGS = "app_settings"
         private const val KEY_RESPECT_SILENT = "respect_silent"
         private const val KEY_RESPECT_DND = "respect_dnd"
         private const val KEY_COOLDOWN = "cooldown_sec"

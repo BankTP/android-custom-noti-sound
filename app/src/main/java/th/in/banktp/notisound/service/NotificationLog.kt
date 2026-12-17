@@ -9,7 +9,8 @@ import kotlinx.coroutines.flow.StateFlow
  * title a chat room uses and turn it into a rule. Never written to disk.
  */
 object NotificationLog {
-    data class Entry(val info: NotiInfo, val matchedRuleId: String?)
+    /** [soundName] is what played (or would play): null = no rule or default sound matched. */
+    data class Entry(val info: NotiInfo, val matchedRuleId: String?, val soundName: String?, val viaDefault: Boolean)
 
     private const val MAX = 30
     private val _entries = MutableStateFlow<List<Entry>>(emptyList())

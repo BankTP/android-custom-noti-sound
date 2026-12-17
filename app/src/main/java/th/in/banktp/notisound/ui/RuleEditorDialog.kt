@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import th.`in`.banktp.notisound.data.ANY_APP
 import th.`in`.banktp.notisound.data.MatchField
 import th.`in`.banktp.notisound.data.MatchMode
 import th.`in`.banktp.notisound.data.Rule
@@ -33,33 +34,12 @@ fun RuleEditorDialog(
     var rule by remember { mutableStateOf(initial) }
     var pickApp by remember { mutableStateOf(false) }
 
-    // Option 1: any audio file on the phone. We keep read permission across reboots.
-    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        if (uri != null) {
-            runCatching {
-                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-            rule = rule.copy(soundUri = uri.toString(), soundName = SystemHelpers.displayName(context, uri))
-        }
-    }
-    // Option 2: the phone's built-in notification sounds.
-    val tonePicker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
-        if (res.resultCode == Activity.RESULT_OK) {
-            @Suppress("DEPRECATION")
-            val uri = res.data?.getParcelableExtra<Uri>(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
-            if (uri != null) {
-                val name = RingtoneManager.getRingtone(context, uri)?.getTitle(context) ?: "System sound"
-                rule = rule.copy(soundUri = uri.toString(), soundName = name)
-            }
-        }
-    }
-
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (isNew) "New rule" else "Edit rule") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("App", style = MaterialTheme.typography.labelLarge)
+                Text("App group", style = MaterialTheme.typography.labelLarge)
                 OutlinedCard(Modifier.fillMaxWidth().clickable { pickApp = true }) {
                     Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (rule.packageName.isNotEmpty()) {
@@ -77,7 +57,12 @@ fun RuleEditorDialog(
                     value = rule.pattern,
                     onValueChange = { rule = rule.copy(pattern = it) },
                     label = { Text("Chat room, sender or words") },
-                    supportingText = { Text("Leave empty to match every notification from the app.") },
+                    supportingText = {
+                        Text(
+                            if (rule.packageName == ANY_APP) "Required for Any app rules, e.g. urgent or your name."
+                            else "Leave empty to match every notification from the app."
+                        )
+                    },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -88,25 +73,14 @@ fun RuleEditorDialog(
 
                 Text("Sound", style = MaterialTheme.typography.labelLarge)
                 Text(rule.soundName ?: "None chosen")
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = {
-                        tonePicker.launch(
-                            Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
-                                .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_NOTIFICATION)
-                                .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
-                                .putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, rule.soundUri?.let(Uri::parse))
-                        )
-                    }) { Text("Phone sounds") }
-                    OutlinedButton(onClick = { filePicker.launch(arrayOf("audio/*")) }) { Text("Audio file") }
-                }
-                if (rule.soundUri != null) {
-                    TextButton(onClick = { SoundPlayer.play(context, Uri.parse(rule.soundUri)) }) { Text("▶ Test sound") }
-                }
+                SoundPickerButtons(rule.soundUri) { uri, name -> rule = rule.copy(soundUri = uri, soundName = name) }
             }
         },
         confirmButton = {
             TextButton(
-                enabled = rule.packageName.isNotEmpty() && rule.soundUri != null,
+                // An empty "Any app" rule would ring for every notification on the phone.
+                enabled = rule.packageName.isNotEmpty() && rule.soundUri != null &&
+                    !(rule.packageName == ANY_APP && rule.pattern.isBlank()),
                 onClick = { onSave(rule) },
             ) { Text("Save") }
         },
@@ -119,7 +93,7 @@ fun RuleEditorDialog(
     )
 
     if (pickApp) {
-        AppPickerDialog(onDismiss = { pickApp = false }) { app ->
+        AppPickerDialog(allowAnyApp = true, onDismiss = { pickApp = false }) { app ->
             rule = rule.copy(packageName = app.packageName, appLabel = app.label)
             pickApp = false
         }
