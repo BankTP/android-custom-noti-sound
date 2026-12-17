@@ -235,6 +235,8 @@ fun RuleEditorDialog(
                         OutlinedButton(onClick = pickers.pickAudioFile, modifier = Modifier.weight(1f).height(56.dp)) { Text("📁  My audio files") }
                     }
 
+                    PlayWhenSilentSwitch(rule.playWhenSilent) { rule = rule.copy(playWhenSilent = it) }
+
                     HorizontalDivider(Modifier.padding(top = 4.dp))
                     Row(
                         Modifier.fillMaxWidth().clickable { showMore = !showMore }.padding(vertical = 8.dp),

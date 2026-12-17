@@ -1,7 +1,7 @@
 package th.`in`.banktp.ohnoti.data
 
 /** Why a sound plays: a specific rule, or the app's default sound. */
-data class SoundMatch(val rule: Rule?, val soundUri: String, val soundName: String?) {
+data class SoundMatch(val rule: Rule?, val soundUri: String, val soundName: String?, val playWhenSilent: Boolean = false) {
     val isDefault get() = rule == null
 }
 
@@ -21,11 +21,11 @@ object RuleMatcher {
         if (!app.enabled) return null
         if (apps[ANY_APP]?.enabled != false) {
             rules.firstOrNull { it.enabled && it.packageName == ANY_APP && it.soundUri != null && matches(it, info) }
-                ?.let { return SoundMatch(it, it.soundUri!!, it.soundName) }
+                ?.let { return SoundMatch(it, it.soundUri!!, it.soundName, it.playWhenSilent) }
         }
         rules.firstOrNull { it.enabled && it.packageName == info.packageName && it.soundUri != null && matches(it, info) }
-            ?.let { return SoundMatch(it, it.soundUri!!, it.soundName) }
-        return app.defaultSoundUri?.let { SoundMatch(null, it, app.defaultSoundName) }
+            ?.let { return SoundMatch(it, it.soundUri!!, it.soundName, it.playWhenSilent) }
+        return app.defaultSoundUri?.let { SoundMatch(null, it, app.defaultSoundName, app.defaultPlayWhenSilent) }
     }
 
     fun matches(rule: Rule, info: NotiInfo): Boolean {

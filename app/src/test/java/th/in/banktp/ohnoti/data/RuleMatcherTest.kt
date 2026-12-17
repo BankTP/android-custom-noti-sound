@@ -76,4 +76,11 @@ class RuleMatcherTest {
         val apps = mapOf(ANY_APP to AppSettings(enabled = false))
         assertEquals(family, RuleMatcher.resolve(listOf(urgent, family), apps, info("Family", "urgent"))?.rule)
     }
+
+    @Test fun playWhenSilentCarriesThrough() {
+        val r = rule("Family").copy(playWhenSilent = true)
+        assertEquals(true, RuleMatcher.resolve(listOf(r), emptyMap(), info("Family"))?.playWhenSilent)
+        val apps = mapOf(line to AppSettings(defaultSoundUri = "d", defaultPlayWhenSilent = true))
+        assertEquals(true, RuleMatcher.resolve(emptyList(), apps, info("Other"))?.playWhenSilent)
+    }
 }

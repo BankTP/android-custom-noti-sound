@@ -290,9 +290,10 @@ private fun RulesTab(
             appLabel = app.label,
             currentUri = cur.defaultSoundUri,
             currentName = cur.defaultSoundName,
+            currentPlayWhenSilent = cur.defaultPlayWhenSilent,
             onDismiss = { defaultSoundFor = null },
-            onSave = { uri, name ->
-                store.updateApp(app.packageName) { it.copy(defaultSoundUri = uri, defaultSoundName = name) }
+            onSave = { uri, name, always ->
+                store.updateApp(app.packageName) { it.copy(defaultSoundUri = uri, defaultSoundName = name, defaultPlayWhenSilent = always) }
                 defaultSoundFor = null
             },
         )
@@ -484,7 +485,7 @@ private fun AppGroupCard(
                     ) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                "Everything else: " + if (settings.defaultSoundUri == null) "stay quiet" else "♪ ${settings.defaultSoundName ?: "sound"}",
+                                "Everything else: " + if (settings.defaultSoundUri == null) "stay quiet" else "♪ ${settings.defaultSoundName ?: "sound"}" + if (settings.defaultPlayWhenSilent) " · 🔔 even on silent" else "",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -810,7 +811,10 @@ private fun RuleRow(
             } else {
                 Text(condition, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
-            Text("♪ ${rule.soundName ?: "No sound chosen"}", style = MaterialTheme.typography.bodySmall)
+            Text(
+                "♪ ${rule.soundName ?: "No sound chosen"}" + if (rule.playWhenSilent) "  ·  🔔 even on silent" else "",
+                style = MaterialTheme.typography.bodySmall,
+            )
         }
         Switch(checked = rule.enabled, onCheckedChange = onToggle)
     }

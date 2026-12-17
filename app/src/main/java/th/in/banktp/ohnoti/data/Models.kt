@@ -34,10 +34,13 @@ data class Rule(
     val enabled: Boolean = true,
     /** Optional name shown in the list, e.g. "Family group". */
     val label: String? = null,
+    /** Play even when the phone is on silent, vibrate or Do Not Disturb. */
+    val playWhenSilent: Boolean = false,
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("id", id)
         .put("label", label)
+        .put("playWhenSilent", playWhenSilent)
         .put("packageName", packageName)
         .put("appLabel", appLabel)
         .put("field", field.name)
@@ -61,6 +64,7 @@ data class Rule(
             soundName = o.optString("soundName").takeIf { it.isNotEmpty() && it != "null" },
             enabled = o.optBoolean("enabled", true),
             label = o.optString("label").takeIf { it.isNotBlank() && it != "null" },
+            playWhenSilent = o.optBoolean("playWhenSilent", false),
         )
     }
 }
@@ -74,17 +78,21 @@ data class AppSettings(
     /** Played when none of the app's rules match. Null = stay quiet. */
     val defaultSoundUri: String? = null,
     val defaultSoundName: String? = null,
+    /** Default sound plays even when the phone is on silent, vibrate or Do Not Disturb. */
+    val defaultPlayWhenSilent: Boolean = false,
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("enabled", enabled)
         .put("defaultSoundUri", defaultSoundUri)
         .put("defaultSoundName", defaultSoundName)
+        .put("defaultPlayWhenSilent", defaultPlayWhenSilent)
 
     companion object {
         fun fromJson(o: JSONObject) = AppSettings(
             enabled = o.optBoolean("enabled", true),
             defaultSoundUri = o.optString("defaultSoundUri").takeIf { it.isNotEmpty() && it != "null" },
             defaultSoundName = o.optString("defaultSoundName").takeIf { it.isNotEmpty() && it != "null" },
+            defaultPlayWhenSilent = o.optBoolean("defaultPlayWhenSilent", false),
         )
     }
 }

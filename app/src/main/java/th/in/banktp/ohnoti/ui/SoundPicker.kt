@@ -6,6 +6,7 @@ import android.media.RingtoneManager
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -79,10 +80,12 @@ fun DefaultSoundDialog(
     currentUri: String?,
     currentName: String?,
     onDismiss: () -> Unit,
-    onSave: (uri: String?, name: String?) -> Unit,
+    currentPlayWhenSilent: Boolean,
+    onSave: (uri: String?, name: String?, playWhenSilent: Boolean) -> Unit,
 ) {
     var uri by remember { mutableStateOf(currentUri) }
     var name by remember { mutableStateOf(currentName) }
+    var always by remember { mutableStateOf(currentPlayWhenSilent) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Default sound for $appLabel") },
@@ -92,11 +95,31 @@ fun DefaultSoundDialog(
                 Text(if (uri == null) "Stay quiet (the app's own sound only)" else "♪ ${name ?: "Sound"}", style = MaterialTheme.typography.titleSmall)
                 SoundPickerButtons(uri) { u, n -> uri = u; name = n }
                 if (uri != null) {
+                    PlayWhenSilentSwitch(always) { always = it }
                     TextButton(onClick = { uri = null; name = null }, modifier = Modifier.padding(0.dp)) { Text("Stay quiet instead") }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onSave(uri, name) }) { Text("Save") } },
+        confirmButton = { TextButton(onClick = { onSave(uri, name, always) }) { Text("Save") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
+}
+
+/** "Play even on silent" switch, used by rules and by the Everything else sound. */
+@Composable
+fun PlayWhenSilentSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable { onChange(!checked) },
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("Play even on silent", style = MaterialTheme.typography.bodyLarge)
+            Text(
+                "Rings on silent, vibrate and Do Not Disturb, at alarm volume",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(checked = checked, onCheckedChange = onChange)
+    }
 }

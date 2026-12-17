@@ -98,9 +98,11 @@ class SoundListenerService : NotificationListenerService() {
 
         if (match == null || !store.enabled.value) return
         val sound = match.soundUri
-        if (store.respectSilent.value && !SoundPlayer.ringerAllowsSound(this)) return
+        // "Play even on silent" rules skip both quiet checks.
+        val always = match.playWhenSilent
+        if (!always && store.respectSilent.value && !SoundPlayer.ringerAllowsSound(this)) return
         // Do Not Disturb is on
-        if (store.respectDnd.value && currentInterruptionFilter > INTERRUPTION_FILTER_ALL) return
+        if (!always && store.respectDnd.value && currentInterruptionFilter > INTERRUPTION_FILTER_ALL) return
 
         // Busy group chats: optionally play at most once per chat per cooldown window.
         val chatKey = "${info.packageName}\u0000${info.title}"
@@ -110,7 +112,7 @@ class SoundListenerService : NotificationListenerService() {
         lastPlayed[chatKey] = now
 
         Log.d(TAG, "Playing ${match.soundName} for ${info.appLabel}/${info.title} (rule=${match.rule?.id})")
-        SoundPlayer.play(this, Uri.parse(sound), overrideSilent = !store.respectSilent.value)
+        SoundPlayer.play(this, Uri.parse(sound), overrideSilent = always || !store.respectSilent.value)
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
