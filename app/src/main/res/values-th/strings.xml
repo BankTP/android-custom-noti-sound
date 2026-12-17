@@ -146,7 +146,7 @@
     <string name="label_optional">ชื่อกฎ (ไม่บังคับ)</string>
     <string name="label_hint_any">เช่น ด่วนทุกแอป</string>
     <string name="label_hint">เช่น กลุ่มครอบครัว</string>
-    <string name="when">เมื่อ</string>
+    <string name="when_label">เมื่อ</string>
     <string name="play">เล่นเสียง</string>
     <string name="ph_text">เช่น @me</string>
     <string name="ph_any">เช่น ด่วน หรือชื่อของคุณ</string>

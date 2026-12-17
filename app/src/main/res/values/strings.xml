@@ -147,7 +147,7 @@
     <string name="label_optional">Label (optional)</string>
     <string name="label_hint_any">e.g. Urgent anywhere</string>
     <string name="label_hint">e.g. Family group</string>
-    <string name="when">When</string>
+    <string name="when_label">When</string>
     <string name="play">Play</string>
     <string name="ph_text">e.g. @me</string>
     <string name="ph_any">e.g. urgent, or your name</string>

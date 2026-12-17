@@ -143,7 +143,7 @@ fun RuleEditorDialog(
                         modifier = Modifier.fillMaxWidth(),
                     )
 
-                    SectionLabel(stringResource(R.string.when))
+                    SectionLabel(stringResource(R.string.when_label))
                     conditions.forEachIndexed { i, c ->
                         if (i > 0) AndDivider()
                         Box {
