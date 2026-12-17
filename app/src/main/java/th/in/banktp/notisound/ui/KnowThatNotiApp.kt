@@ -67,7 +67,17 @@ private fun MainScreen() {
             TopAppBar(
                 title = { Text(if (tab == Tab.RULES) "KnowThatNoti" else tab.label) },
                 actions = {
-                    if (!enabled) {
+                    if (tab == Tab.RULES) {
+                        // Global on/off for all custom sounds.
+                        Text(
+                            if (enabled) "On" else "Off",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Switch(checked = enabled, onCheckedChange = store::setEnabled)
+                        Spacer(Modifier.width(12.dp))
+                    } else if (!enabled) {
                         AssistChip(
                             onClick = { store.setEnabled(true) },
                             label = { Text("Paused · tap to resume") },
