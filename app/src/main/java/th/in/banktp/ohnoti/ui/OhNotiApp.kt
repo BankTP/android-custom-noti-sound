@@ -16,6 +16,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
@@ -94,12 +95,19 @@ private fun MainScreen() {
 
     Scaffold(
         topBar = {
+            // Pink header in the icon's colours, with the white bubble (no circle) next to the title.
             TopAppBar(
+                modifier = Modifier.background(Brush.linearGradient(listOf(Color(0xFFFF5C8A), Color(0xFFC2378F)))),
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.Transparent,
+                    titleContentColor = Color.White,
+                    actionIconContentColor = Color.White,
+                ),
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        AppLogo(32.dp)
-                        Spacer(Modifier.width(10.dp))
-                        Text(if (tab == Tab.RULES) "Oh!Noti" else tab.label)
+                        Icon(painterResource(R.drawable.ic_title_bubble), null, tint = Color.Unspecified)
+                        Spacer(Modifier.width(12.dp))
+                        Text(if (tab == Tab.RULES) "Oh!Noti" else tab.label, fontWeight = FontWeight.SemiBold)
                     }
                 },
                 actions = {
@@ -108,15 +116,27 @@ private fun MainScreen() {
                         Text(
                             if (enabled) "On" else "Off",
                             style = MaterialTheme.typography.labelLarge,
-                            color = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                            color = Color.White.copy(alpha = if (enabled) 1f else 0.75f),
                         )
                         Spacer(Modifier.width(8.dp))
-                        Switch(checked = enabled, onCheckedChange = store::setEnabled)
+                        Switch(
+                            checked = enabled,
+                            onCheckedChange = store::setEnabled,
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = Color(0xFFC2378F),
+                                checkedTrackColor = Color.White,
+                                checkedBorderColor = Color.White,
+                                uncheckedThumbColor = Color.White,
+                                uncheckedTrackColor = Color.White.copy(alpha = 0.25f),
+                                uncheckedBorderColor = Color.White.copy(alpha = 0.8f),
+                            ),
+                        )
                         Spacer(Modifier.width(12.dp))
                     } else if (!enabled) {
                         AssistChip(
                             onClick = { store.setEnabled(true) },
-                            label = { Text("Paused · tap to resume") },
+                            label = { Text("Paused · tap to resume", color = Color.White) },
+                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.8f)),
                         )
                         Spacer(Modifier.width(12.dp))
                     }
