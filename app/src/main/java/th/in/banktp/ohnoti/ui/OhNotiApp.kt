@@ -340,12 +340,32 @@ private fun RulesTab(
     }
     removing?.let { app ->
         val count = rules.count { it.packageName == app.packageName }
+        val watched by store.watchedApps.collectAsStateWithLifecycle()
+        val isWatched = app.packageName in watched
+        var alsoWatch by remember(app.packageName) { mutableStateOf(true) }
         AlertDialog(
             onDismissRequest = { removing = null },
             title = { Text("Remove ${app.label}?") },
-            text = { Text(if (count == 0) "It is removed from Rules. The Watch tab is not changed." else "Its $count rule(s) and default sound will be deleted. The Watch tab is not changed.") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(if (count == 0) "It is removed from Rules." else "Its $count rule(s) and default sound will be deleted.")
+                    if (isWatched) {
+                        Row(
+                            Modifier.fillMaxWidth().clickable { alsoWatch = !alsoWatch },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Checkbox(checked = alsoWatch, onCheckedChange = { alsoWatch = it })
+                            Text("Also remove from Watch")
+                        }
+                    }
+                }
+            },
             confirmButton = {
-                TextButton(onClick = { store.removeApp(app.packageName); removing = null }) {
+                TextButton(onClick = {
+                    store.removeApp(app.packageName)
+                    if (isWatched && alsoWatch) store.removeWatchedApp(app.packageName)
+                    removing = null
+                }) {
                     Text("Remove", color = MaterialTheme.colorScheme.error)
                 }
             },
