@@ -7,6 +7,12 @@ import android.os.Build
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.Log
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
 import th.`in`.banktp.ohnoti.data.ANY_APP
 import th.`in`.banktp.ohnoti.data.NotiInfo
 import th.`in`.banktp.ohnoti.data.RuleMatcher
@@ -31,8 +37,32 @@ class SoundListenerService : NotificationListenerService() {
         store = RuleStore.get(this)
     }
 
+    private var scope: CoroutineScope? = null
+
     override fun onListenerConnected() {
         Log.i(TAG, "Listener connected")
+        scope?.cancel()
+        scope = CoroutineScope(SupervisorJob() + Dispatchers.Main).also { sc ->
+            // Keep the optional "running" notification in step with the settings.
+            sc.launch {
+                combine(store.showStatusNotification, store.enabled, store.rules) { show, on, rules ->
+                    Triple(show, on, rules.count { it.enabled })
+                }.collect { (show, on, count) ->
+                    if (show) StatusNotification.show(this@SoundListenerService, on, count)
+                    else StatusNotification.hide(this@SoundListenerService)
+                }
+            }
+        }
+    }
+
+    override fun onListenerDisconnected() {
+        scope?.cancel(); scope = null
+        StatusNotification.hide(this)
+    }
+
+    override fun onDestroy() {
+        scope?.cancel(); scope = null
+        super.onDestroy()
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
@@ -40,7 +70,8 @@ class SoundListenerService : NotificationListenerService() {
         val watched = store.watchedApps.value
         val rules = store.rules.value
         val hasAnyAppRules = rules.any { it.packageName == ANY_APP && it.enabled }
-        if (sbn.packageName !in watched && !hasAnyAppRules && rules.none { it.packageName == sbn.packageName }) return
+        val inRules = sbn.packageName in store.ruleApps.value || rules.any { it.packageName == sbn.packageName }
+        if (sbn.packageName !in watched && !hasAnyAppRules && !inRules) return
 
         val n = sbn.notification
         // Chat apps post a "summary" notification for bundled chats; it repeats the real ones.

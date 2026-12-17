@@ -1,0 +1,11 @@
+<!-- Status bar icon: white "oh!" bubble silhouette with waves. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="72" android:viewportHeight="72">
+    <group android:translateX="-18" android:translateY="-18">
+        <path android:fillColor="#FFFFFFFF"
+            android:pathData="M30,36h36a7,7 0,0 1,7 7v18a7,7 0,0 1,-7 7H48l-10,8v-8h-8a7,7 0,0 1,-7 -7V43a7,7 0,0 1,7 -7z" />
+        <path android:strokeColor="#FFFFFFFF" android:strokeWidth="4" android:strokeLineCap="round"
+            android:pathData="M78,44c3,3 3,10 0,13M84,39c6,6 6,17 0,23" />
+    </group>
+</vector>

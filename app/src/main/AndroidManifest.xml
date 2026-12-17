@@ -4,6 +4,9 @@
     <!-- Lets the app ask to be excluded from battery optimization so the listener isn't killed. -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
+    <!-- Only for the optional "Oh!Noti is running" notification (off by default). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <!-- Needed on Android 11+ to list installed apps for the app picker. -->
     <queries>
         <intent>

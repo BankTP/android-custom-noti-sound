@@ -21,6 +21,23 @@ class RuleStore private constructor(context: Context) {
     /** Package names whose notifications show up in the "Recent notifications" list. */
     val watchedApps: StateFlow<Set<String>> = _watchedApps
 
+    private val _ruleApps = MutableStateFlow(prefs.getStringSet(KEY_RULE_APPS, null)?.toSet() ?: _rules.value.map { it.packageName }.filter { it != ANY_APP }.toSet())
+    /** Apps the user added to the Rules tab. Separate from [watchedApps] (the Watch tab). */
+    val ruleApps: StateFlow<Set<String>> = _ruleApps
+
+    private val _showStatus = MutableStateFlow(prefs.getBoolean(KEY_SHOW_STATUS, false))
+    /** Show an ongoing "Oh!Noti is running" notification. */
+    val showStatusNotification: StateFlow<Boolean> = _showStatus
+
+    fun setShowStatusNotification(on: Boolean) { _showStatus.value = on; prefs.edit().putBoolean(KEY_SHOW_STATUS, on).apply() }
+
+    fun addRuleApp(pkg: String) { if (pkg != ANY_APP) saveRuleApps(_ruleApps.value + pkg) }
+
+    private fun saveRuleApps(apps: Set<String>) {
+        _ruleApps.value = apps
+        prefs.edit().putStringSet(KEY_RULE_APPS, apps).apply()
+    }
+
     private val _appSettings = MutableStateFlow(loadAppSettings())
     /** Per-app group settings (on/off, default sound), keyed by package name or [ANY_APP]. */
     val appSettings: StateFlow<Map<String, AppSettings>> = _appSettings
@@ -50,7 +67,7 @@ class RuleStore private constructor(context: Context) {
         val i = list.indexOfFirst { it.id == rule.id }
         if (i >= 0) list[i] = rule else list.add(rule)
         saveRules(list)
-        if (rule.packageName != ANY_APP) addWatchedApp(rule.packageName)
+        addRuleApp(rule.packageName)
     }
 
     fun delete(id: String) = saveRules(_rules.value.filterNot { it.id == id })
@@ -87,11 +104,11 @@ class RuleStore private constructor(context: Context) {
         saveAppSettings(map)
     }
 
-    /** Removes an app group: its rules, its settings, and it stops being watched. */
+    /** Removes an app from the Rules tab with its rules and settings. The Watch tab is not touched. */
     fun removeApp(pkg: String) {
         saveRules(_rules.value.filterNot { it.packageName == pkg })
         saveAppSettings(_appSettings.value - pkg)
-        removeWatchedApp(pkg)
+        saveRuleApps(_ruleApps.value - pkg)
     }
 
     private fun saveAppSettings(map: Map<String, AppSettings>) {
@@ -140,6 +157,8 @@ class RuleStore private constructor(context: Context) {
         private const val KEY_APPS = "watched_apps"
         private const val KEY_ENABLED = "enabled"
         private const val KEY_APP_SETTINGS = "app_settings"
+        private const val KEY_RULE_APPS = "rule_apps"
+        private const val KEY_SHOW_STATUS = "show_status_notification"
         private const val KEY_RESPECT_SILENT = "respect_silent"
         private const val KEY_RESPECT_DND = "respect_dnd"
         private const val KEY_COOLDOWN = "cooldown_sec"

@@ -13,6 +13,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import android.Manifest
+import android.os.Build
+import th.`in`.banktp.ohnoti.R
+import th.`in`.banktp.ohnoti.service.StatusNotification
 import androidx.compose.ui.platform.LocalView
 import android.view.HapticFeedbackConstants
 import sh.calvin.reorderable.ReorderableColumn
@@ -67,12 +77,19 @@ private fun MainScreen() {
     var editing by remember { mutableStateOf<Rule?>(null) }
     var guide by remember { mutableStateOf<Perm?>(null) }
     var addingApp by remember { mutableStateOf(false) }
+    var focusApp by remember { mutableStateOf<String?>(null) }
     val missing = Perm.missing(hasAccess, batteryOk)
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (tab == Tab.RULES) "Oh!Noti" else tab.label) },
+                title = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        AppLogo(32.dp)
+                        Spacer(Modifier.width(10.dp))
+                        Text(if (tab == Tab.RULES) "Oh!Noti" else tab.label)
+                    }
+                },
                 actions = {
                     if (tab == Tab.RULES) {
                         // Global on/off for all custom sounds.
@@ -127,6 +144,8 @@ private fun MainScreen() {
                     onGuide = { guide = it },
                     onEdit = { editing = it },
                     onNewRule = { pkg, label -> editing = newRule(pkg, label) },
+                    focusApp = focusApp,
+                    onFocused = { focusApp = null },
                 )
                 Tab.NOTIFICATIONS -> NotificationsTab(
                     store, rules, missing,
@@ -144,7 +163,8 @@ private fun MainScreen() {
 
     if (addingApp) {
         AppPickerDialog(onDismiss = { addingApp = false }) { app ->
-            store.addWatchedApp(app.packageName); addingApp = false
+            store.addRuleApp(app.packageName); addingApp = false
+            focusApp = app.packageName
         }
     }
 
@@ -169,21 +189,38 @@ private fun RulesTab(
     onGuide: (Perm) -> Unit,
     onEdit: (Rule) -> Unit,
     onNewRule: (pkg: String, label: String) -> Unit,
+    focusApp: String?,
+    onFocused: () -> Unit,
 ) {
     val context = LocalContext.current
-    val watched by store.watchedApps.collectAsStateWithLifecycle()
+    val ruleApps by store.ruleApps.collectAsStateWithLifecycle()
+    val listState = rememberLazyListState()
+    // Which app cards are open. All start collapsed.
+    var expanded by rememberSaveable { mutableStateOf(listOf<String>()) }
     val appSettings by store.appSettings.collectAsStateWithLifecycle()
     var defaultSoundFor by remember { mutableStateOf<AppEntry?>(null) }
     var removing by remember { mutableStateOf<AppEntry?>(null) }
 
-    // "Any app" first, then every app that is watched or has rules, by name.
-    val apps = remember(watched, rules) {
-        val pkgs = (watched + rules.map { it.packageName }).filter { it != ANY_APP && it.isNotEmpty() }.toSet()
+    // "Any app" first, then every app added to Rules (or with rules), by name.
+    val apps = remember(ruleApps, rules) {
+        val pkgs = (ruleApps + rules.map { it.packageName }).filter { it != ANY_APP && it.isNotEmpty() }.toSet()
         listOf(SystemHelpers.appEntry(context, ANY_APP)) +
             pkgs.map { SystemHelpers.appEntry(context, it) }.sortedBy { it.label.lowercase() }
     }
 
+    // After "Add app": open the new card and scroll to it so "Add rule" is in view.
+    LaunchedEffect(focusApp, apps) {
+        val pkg = focusApp ?: return@LaunchedEffect
+        val idx = apps.indexOfFirst { it.packageName == pkg }
+        if (idx < 0) return@LaunchedEffect
+        if (pkg !in expanded) expanded = expanded + pkg
+        val itemsBefore = (if (missing.isNotEmpty()) 1 else 0) + 1 // banners + hint
+        listState.animateScrollToItem(itemsBefore + idx)
+        onFocused()
+    }
+
     LazyColumn(
+        state = listState,
         contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 96.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -196,6 +233,10 @@ private fun RulesTab(
                 app = app,
                 settings = appSettings[app.packageName] ?: AppSettings(),
                 rules = rules.filter { it.packageName == app.packageName },
+                expanded = app.packageName in expanded,
+                onToggleExpanded = {
+                    expanded = if (app.packageName in expanded) expanded - app.packageName else expanded + app.packageName
+                },
                 onToggleApp = { on -> store.updateApp(app.packageName) { it.copy(enabled = on) } },
                 onDefaultSound = { defaultSoundFor = app },
                 onRemove = { removing = app },
@@ -231,7 +272,7 @@ private fun RulesTab(
         AlertDialog(
             onDismissRequest = { removing = null },
             title = { Text("Remove ${app.label}?") },
-            text = { Text(if (count == 0) "It stops being watched." else "Its $count rule(s) and default sound will be deleted, and it stops being watched.") },
+            text = { Text(if (count == 0) "It is removed from Rules. The Watch tab is not changed." else "Its $count rule(s) and default sound will be deleted. The Watch tab is not changed.") },
             confirmButton = {
                 TextButton(onClick = { store.removeApp(app.packageName); removing = null }) {
                     Text("Remove", color = MaterialTheme.colorScheme.error)
@@ -254,15 +295,15 @@ private fun AppGroupCard(
     onEdit: (Rule) -> Unit,
     onToggleRule: (Rule, Boolean) -> Unit,
     onReorder: (from: Int, to: Int) -> Unit,
+    expanded: Boolean,
+    onToggleExpanded: () -> Unit,
 ) {
     val isAny = app.packageName == ANY_APP
-    // Collapsed by default; remembered while the app is open.
-    var expanded by rememberSaveable(app.packageName) { mutableStateOf(false) }
     val view = LocalView.current
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(vertical = 8.dp)) {
             Row(
-                Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(horizontal = 12.dp),
+                Modifier.fillMaxWidth().clickable(onClick = onToggleExpanded).padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 AppIcon(app)
@@ -439,6 +480,11 @@ private fun SettingsTab(store: RuleStore, hasAccess: Boolean, batteryOk: Boolean
     val respectSilent by store.respectSilent.collectAsStateWithLifecycle()
     val respectDnd by store.respectDnd.collectAsStateWithLifecycle()
     val cooldown by store.cooldownSec.collectAsStateWithLifecycle()
+    val showStatus by store.showStatusNotification.collectAsStateWithLifecycle()
+    // Android 13+ needs permission before we may post the running notification.
+    val askNotifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) store.setShowStatusNotification(true)
+    }
 
     LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
         item { SettingsHeader("General") }
@@ -455,6 +501,17 @@ private fun SettingsTab(store: RuleStore, hasAccess: Boolean, batteryOk: Boolean
         }
         item {
             SwitchRow("Stay quiet during Do Not Disturb", null, respectDnd, store::setRespectDnd)
+        }
+        item {
+            SwitchRow(
+                "Show running notification",
+                "Keeps a quiet notification in the shade showing Oh!Noti is listening.",
+                showStatus,
+            ) { on ->
+                if (on && !StatusNotification.canPost(context) && Build.VERSION.SDK_INT >= 33) {
+                    askNotifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else store.setShowStatusNotification(on)
+            }
         }
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
@@ -606,6 +663,17 @@ private fun WatchedAppRow(app: AppEntry, onSilence: () -> Unit, onRemove: () -> 
         Text(app.label, Modifier.weight(1f))
         TextButton(onClick = onSilence) { Text("Mute its sound") }
         IconButton(onClick = onRemove) { Icon(Icons.Default.Close, "Stop watching") }
+    }
+}
+
+/** Our launcher icon drawn from its two vector layers (adaptive icons can't be loaded as a painter). */
+@Composable
+private fun AppLogo(size: androidx.compose.ui.unit.Dp) {
+    Box(Modifier.size(size).clip(CircleShape), contentAlignment = Alignment.Center) {
+        // The icon's visible area is the middle 66 of 108 units, so draw the layers larger.
+        val full = size * 108f / 66f
+        Image(painterResource(R.drawable.ic_launcher_background), null, Modifier.requiredSize(full))
+        Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.requiredSize(full))
     }
 }
 
