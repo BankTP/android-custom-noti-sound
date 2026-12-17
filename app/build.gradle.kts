@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "th.in.banktp.ohnoti"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "th.in.banktp.ohnoti"
@@ -46,6 +46,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -61,6 +62,8 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     // Drag-to-reorder for rules inside an app card.
     implementation("sh.calvin.reorderable:reorderable:3.1.0")
+    // One-time "Pro" unlock.
+    implementation("com.android.billingclient:billing-ktx:9.2.1")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
 
