@@ -248,9 +248,14 @@ fun RuleEditorDialog(
                         OptionSwitch("Rule is on", rule.enabled) { rule = rule.copy(enabled = it) }
                     }
                     if (!isNew) {
-                        TextButton(onClick = { confirmDelete = true }) {
-                            Text("Delete rule", color = MaterialTheme.colorScheme.error)
-                        }
+                        Button(
+                            onClick = { confirmDelete = true },
+                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(52.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.error,
+                                contentColor = MaterialTheme.colorScheme.onError,
+                            ),
+                        ) { Text("Delete rule") }
                     }
                     Spacer(Modifier.height(24.dp))
                 }
