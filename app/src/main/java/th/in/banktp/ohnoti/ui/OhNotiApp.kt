@@ -13,6 +13,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.BorderStroke
@@ -225,7 +226,7 @@ private fun RulesTab(
         val idx = apps.indexOfFirst { it.packageName == pkg }
         if (idx < 0) return@LaunchedEffect
         if (pkg !in expanded) expanded = expanded + pkg
-        val itemsBefore = 1 + (if (missing.isNotEmpty()) 1 else 0) + 1 // status + banners + hint
+        val itemsBefore = 1 + (if (missing.isNotEmpty()) 1 else 0) // status + banners
         listState.animateScrollToItem(itemsBefore + idx)
         onFocused()
     }
@@ -237,9 +238,6 @@ private fun RulesTab(
     ) {
         item { ListeningStatus(store, hasAccess = Perm.NOTIFICATION_ACCESS !in missing, onGuide = onGuide) }
         if (missing.isNotEmpty()) item { PermissionBanners(missing, onGuide) }
-        item {
-            Hint("Tap an app to open it. Any app rules are checked first, then the app's rules top to bottom (hold ≡ and drag to reorder), then its default sound.")
-        }
         items(apps, key = { "group:${it.packageName}" }) { app ->
             AppGroupCard(
                 app = app,
@@ -293,6 +291,42 @@ private fun RulesTab(
             dismissButton = { TextButton(onClick = { removing = null }) { Text("Cancel") } },
         )
     }
+}
+
+private val HOW_TO = listOf(
+    "Get ready" to "Grant notification access when asked (Settings > Permissions shows the status).",
+    "Add an app" to "In Rules, tap Add app, then Add rule inside its card.",
+    "Make a rule" to "Pick what to check (chat / title or message), type the name or word, choose a sound.",
+    "Order" to "Any app rules are checked first, then the app's rules top to bottom. Hold ≡ and drag to reorder. First match plays.",
+    "Everything else" to "Optional sound for that app's notifications no rule matches.",
+    "Watch" to "Watch an app to see its recent notifications. Tap one to make a rule for it.",
+    "Hear only yours" to "In Watch, tap Mute its sound and silence the app's own notifications.",
+    "Is it working?" to "Check the status line at the top of Rules, or add the Oh!Noti Quick Settings tile.",
+)
+
+@Composable
+private fun HowToUseDialog(onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("How to use Oh!Noti") },
+        text = {
+            Column(
+                Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                HOW_TO.forEachIndexed { i, (title, body) ->
+                    Row {
+                        Text("${i + 1}.", Modifier.width(24.dp), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                        Column {
+                            Text(title, fontWeight = FontWeight.SemiBold)
+                            Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Got it") } },
+    )
 }
 
 /** One-line "is it working?" indicator: green when listening, grey when paused, red when it can't hear anything. */
@@ -554,6 +588,8 @@ private fun SettingsTab(store: RuleStore, hasAccess: Boolean, batteryOk: Boolean
     val respectDnd by store.respectDnd.collectAsStateWithLifecycle()
     val cooldown by store.cooldownSec.collectAsStateWithLifecycle()
     val showStatus by store.showStatusNotification.collectAsStateWithLifecycle()
+    var showHelp by remember { mutableStateOf(false) }
+    if (showHelp) HowToUseDialog(onDismiss = { showHelp = false })
     // Android 13+ needs permission before we may post the running notification.
     val askNotifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) store.setShowStatusNotification(true)
@@ -636,6 +672,16 @@ private fun SettingsTab(store: RuleStore, hasAccess: Boolean, batteryOk: Boolean
                 if (batteryOk) "Allowed" else "Not allowed. Tap to see how to fix it.",
                 ok = batteryOk,
             ) { if (batteryOk) Perm.BATTERY.openSettings(context) else onGuide(Perm.BATTERY) }
+        }
+
+        item { SettingsHeader("Help") }
+        item {
+            ListItem(
+                modifier = Modifier.clickable { showHelp = true },
+                headlineContent = { Text("How to use Oh!Noti") },
+                supportingContent = { Text("Quick guide to rules, order and the Watch tab") },
+                trailingContent = { Icon(Icons.Default.KeyboardArrowRight, null) },
+            )
         }
 
         item { SettingsHeader("Data") }
