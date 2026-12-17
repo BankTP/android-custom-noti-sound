@@ -32,7 +32,7 @@ android {
     }
 
     // "prod" is the real app. "testing" installs next to it as th.in.banktp.ohnoti.test,
-    // with a slate TEST icon and a TEST badge in the title bar.
+    // with a TEST strip on the icon and a TEST badge in the title bar.
     flavorDimensions += "env"
     productFlavors {
         create("prod") {
