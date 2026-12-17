@@ -32,9 +32,12 @@ data class Rule(
     val soundUri: String?,
     val soundName: String?,
     val enabled: Boolean = true,
+    /** Optional name shown in the list, e.g. "Family group". */
+    val label: String? = null,
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("id", id)
+        .put("label", label)
         .put("packageName", packageName)
         .put("appLabel", appLabel)
         .put("field", field.name)
@@ -57,6 +60,7 @@ data class Rule(
             soundUri = o.optString("soundUri").takeIf { it.isNotEmpty() && it != "null" },
             soundName = o.optString("soundName").takeIf { it.isNotEmpty() && it != "null" },
             enabled = o.optBoolean("enabled", true),
+            label = o.optString("label").takeIf { it.isNotBlank() && it != "null" },
         )
     }
 }

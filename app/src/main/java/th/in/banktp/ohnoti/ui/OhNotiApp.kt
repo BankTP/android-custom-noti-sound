@@ -450,7 +450,7 @@ private fun NotificationsTab(
                             when {
                                 entry.soundName == null -> "No rule matched"
                                 entry.viaDefault -> "Default sound: ${entry.soundName}"
-                                else -> "Matched: ${entry.soundName}"
+                                else -> "Matched${rules.firstOrNull { it.id == entry.matchedRuleId }?.label?.let { " \"$it\"" } ?: ""}: ${entry.soundName}"
                             },
                             style = MaterialTheme.typography.labelSmall,
                             color = if (entry.soundName != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
@@ -643,12 +643,15 @@ private fun RuleRow(
             IconButton(onClick = {}, modifier = dragHandle) { Icon(Icons.Default.Menu, "Drag to reorder") }
         } else Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
-            Text(
-                if (rule.pattern.isEmpty()) "Any notification"
-                else "${rule.field.label.substringBefore(" (")} ${rule.mode.label.lowercase()} \"${rule.pattern}\"",
-                style = MaterialTheme.typography.bodyLarge,
-                maxLines = 2, overflow = TextOverflow.Ellipsis,
-            )
+            val condition = if (rule.pattern.isEmpty()) "Any notification"
+                else "${rule.field.label.substringBefore(" (")} ${rule.mode.label.lowercase()} \"${rule.pattern}\""
+            if (rule.label != null) {
+                // Label first, condition underneath, so the list says what each rule is for.
+                Text(rule.label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(condition, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            } else {
+                Text(condition, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
             Text("♪ ${rule.soundName ?: "No sound chosen"}", style = MaterialTheme.typography.bodySmall)
         }
         Switch(checked = rule.enabled, onCheckedChange = onToggle)

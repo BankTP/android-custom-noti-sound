@@ -89,7 +89,7 @@ fun RuleEditorDialog(
                 Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, "Close") }
                     Text(if (isNew) "New rule" else "Edit rule", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                    Button(onClick = { onSave(rule) }, enabled = canSave, modifier = Modifier.padding(end = 8.dp)) { Text("Save") }
+                    Button(onClick = { onSave(rule.copy(label = rule.label?.trim()?.ifEmpty { null })) }, enabled = canSave, modifier = Modifier.padding(end = 8.dp)) { Text("Save") }
                 }
 
                 Column(
@@ -112,6 +112,15 @@ fun RuleEditorDialog(
                             )
                         }
                     }
+
+                    OutlinedTextField(
+                        value = rule.label.orEmpty(),
+                        onValueChange = { rule = rule.copy(label = it.ifBlank { null }) },
+                        label = { Text("Label (optional)") },
+                        placeholder = { Text(if (isAny) "e.g. Urgent anywhere" else "e.g. Family group") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
 
                     SectionLabel("When")
                     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
