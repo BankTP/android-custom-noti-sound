@@ -11,12 +11,12 @@ android {
     defaultConfig {
         applicationId = "th.in.banktp.ohnoti"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         // CI sets GITHUB_RUN_NUMBER, so every published build has a higher versionCode
         // and installs as an update over the previous one.
         val runNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
-        versionCode = 100 + (runNumber ?: 0)
-        versionName = "0.8." + (runNumber ?: 0)
+        versionCode = System.getenv("OHNOTI_VERSION_CODE")?.toIntOrNull() ?: (100 + (runNumber ?: 0))
+        versionName = System.getenv("OHNOTI_VERSION_NAME") ?: ("0.8." + (runNumber ?: 0))
     }
 
     // Fixed debug key kept in the repo. Without it, every CI machine makes a new random
@@ -28,6 +28,15 @@ android {
             storePassword = "android"
             keyAlias = "androiddebugkey"
             keyPassword = "android"
+        }
+        // Play upload key. CI writes it from GitHub secrets (release.yml); it is never in the repo.
+        System.getenv("OHNOTI_KEYSTORE")?.let { path ->
+            create("release") {
+                storeFile = file(path)
+                storePassword = System.getenv("OHNOTI_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("OHNOTI_KEY_ALIAS")
+                keyPassword = System.getenv("OHNOTI_KEY_PASSWORD")
+            }
         }
     }
 
@@ -49,6 +58,7 @@ android {
 
     buildTypes {
         release {
+            signingConfigs.findByName("release")?.let { signingConfig = it }
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
         }
