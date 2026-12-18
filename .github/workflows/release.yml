@@ -1,10 +1,11 @@
 name: Release (prod)
 
 # Builds the real app (prod flavor), signed with the Play upload key.
-# Runs when a tag like v1.0.0 is pushed, or by hand from the Actions tab.
+# Runs when release/VERSION changes on main (bump it to ship a new prod build), or by hand from the Actions tab.
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+    paths: ['release/VERSION']
   workflow_dispatch:
 
 permissions:
@@ -20,6 +21,9 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
+      - name: Read version
+        id: ver
+        run: echo "version=$(tr -d '[:space:]' < release/VERSION)" >> "$GITHUB_OUTPUT"
       - name: Write upload keystore from secrets
         env:
           KEYSTORE_B64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
@@ -39,7 +43,7 @@ jobs:
           OHNOTI_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
         run: |
           export OHNOTI_VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))
-          if [ "$GITHUB_REF_TYPE" = "tag" ]; then export OHNOTI_VERSION_NAME="${GITHUB_REF_NAME#v}"; else export OHNOTI_VERSION_NAME="1.0.$GITHUB_RUN_NUMBER"; fi
+          export OHNOTI_VERSION_NAME="$(tr -d '[:space:]' < release/VERSION)"
           ./gradlew assembleProdRelease bundleProdRelease
           cp app/build/outputs/apk/prod/release/app-prod-release.apk OhNoti.apk
           cp app/build/outputs/bundle/prodRelease/app-prod-release.aab OhNoti.aab
@@ -54,8 +58,8 @@ jobs:
       - name: Publish prod release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || format('prod-{0}', github.run_number) }}
-          name: Oh!Noti ${{ github.ref_type == 'tag' && github.ref_name || format('prod build {0}', github.run_number) }}
+          tag_name: v${{ steps.ver.outputs.version }}
+          name: Oh!Noti ${{ steps.ver.outputs.version }} (prod)
           body: "Production build signed with the upload key. OhNoti.aab is for Google Play; OhNoti.apk installs directly."
           files: |
             OhNoti.apk
